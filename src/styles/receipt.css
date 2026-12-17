@@ -1,0 +1,210 @@
+/* ------------------------------ Nota digital ----------------------------- */
+
+.receipt-modal .modal-body { padding: 18px; background: #e9e5dc; }
+.receipt-modal .modal-foot { background: var(--surface); }
+.receipt-actions-wrap { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.receipt-actions { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
+.receipt-actions .btn { flex: 1 1 140px; }
+.receipt-actions-note { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+
+.receipt-paper {
+  position: relative;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 22px 22px 18px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  box-shadow: 0 10px 26px -18px rgba(30, 29, 25, 0.4);
+}
+.receipt-top { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.receipt-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fffefb;
+}
+.receipt-top h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.receipt-tagline { margin: 0; color: var(--muted); font-size: 12px; }
+.receipt-contact { margin: 1px 0 0; color: var(--muted); font-size: 11.5px; overflow-wrap: anywhere; }
+
+/* Garis sobek dengan takik di kedua sisi, seperti nota kertas */
+.receipt-divider {
+  position: relative;
+  margin: 16px -22px;
+  border-top: 1px dashed var(--line-strong);
+}
+.receipt-divider::before,
+.receipt-divider::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #e9e5dc;
+}
+.receipt-divider::before { left: -6px; }
+.receipt-divider::after { right: -6px; }
+
+.receipt-meta { display: flex; justify-content: space-between; gap: 12px; }
+.receipt-meta > div { display: flex; flex-direction: column; gap: 2px; }
+.receipt-meta span,
+.receipt-block span,
+.receipt-info-grid span,
+.receipt-status-row > span {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.receipt-meta strong { color: var(--ink); font-size: 12.5px; font-weight: 500; }
+.receipt-meta .align-right { align-items: flex-end; text-align: right; }
+.receipt-number {
+  font-family: var(--font-mono);
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0;
+}
+
+.receipt-block { margin-top: 14px; }
+.receipt-block h4 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.receipt-two-col, .receipt-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; }
+.receipt-two-col > div, .receipt-detail-grid > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.receipt-two-col strong, .receipt-detail-grid strong { color: var(--ink); font-size: 12.5px; font-weight: 500; overflow-wrap: anywhere; }
+.receipt-two-col .align-right, .receipt-detail-grid .align-right { align-items: flex-end; text-align: right; }
+.receipt-condition {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.receipt-condition span { color: var(--muted); font-weight: 500; }
+
+.receipt-service {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.receipt-service > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.receipt-service strong { color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.45; }
+.receipt-service span { color: var(--muted); font-size: 11.5px; line-height: 1.45; }
+.receipt-service-price { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.receipt-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.receipt-totals > div { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-2); font-size: 12px; }
+.receipt-totals span { color: var(--muted); }
+.receipt-totals strong { color: var(--ink); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.receipt-grand-total { margin-top: 2px; padding-top: 8px; border-top: 1px dashed var(--line-strong); }
+.receipt-grand-total span { color: var(--ink) !important; font-weight: 600; }
+.receipt-grand-total strong { font-size: 16px; font-weight: 600; }
+
+.receipt-status-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.receipt-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 11px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+.receipt-info-grid > div { display: flex; flex-direction: column; gap: 1px; }
+.receipt-info-grid .align-right { align-items: flex-end; text-align: right; }
+.receipt-info-grid strong { color: var(--ink); font-size: 12px; font-weight: 500; }
+.receipt-thanks { margin: 0; color: var(--ink); font-size: 12px; font-weight: 600; text-align: center; }
+.receipt-footnote { margin: 4px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.55; text-align: center; }
+
+/* ------------------------------ Mode cetak ------------------------------- */
+
+@media print {
+  @page { margin: 10mm; }
+
+  html, body {
+    background: #fff !important;
+    overflow: visible !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+    box-shadow: none !important;
+    animation: none !important;
+  }
+
+  #print-area,
+  #print-area * {
+    visibility: visible !important;
+  }
+
+  .modal-backdrop {
+    position: static !important;
+    display: block !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: none !important;
+  }
+
+  .modal {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    border-radius: 0 !important;
+  }
+
+  .modal-head, .modal-foot { display: none !important; }
+
+  .modal-body {
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  #print-area {
+    position: absolute !important;
+    top: 0 !important;
+    left: 50% !important;
+    width: 100% !important;
+    max-width: 460px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    transform: translateX(-50%) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .receipt-divider::before,
+  .receipt-divider::after { display: none !important; }
+}

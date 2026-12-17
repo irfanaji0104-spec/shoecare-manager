@@ -1,0 +1,182 @@
+/* ------------------------------ Responsif -------------------------------- */
+
+@media (max-width: 1240px) {
+  .dashboard-two-col { grid-template-columns: 1fr; }
+  .template-grid { grid-template-columns: 1fr; }
+  .storage-info-grid { grid-template-columns: 1fr; }
+  .storage-info-item { border-left: none; border-top: 1px solid var(--line); }
+  .storage-info-item:first-child { border-top: none; }
+}
+
+@media (max-width: 1180px) {
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .new-order-layout { grid-template-columns: minmax(0, 1fr) 296px; }
+}
+
+@media (max-width: 1024px) {
+  .sidebar {
+    z-index: 60;
+    width: 280px;
+    max-width: 86vw;
+    transform: translateX(-100%);
+    transition: transform 0.22s var(--ease);
+    box-shadow: 0 0 50px rgba(30, 29, 25, 0.22);
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-overlay.show { display: block; z-index: 55; }
+  .sidebar-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .sidebar-close:hover { background: var(--surface-3); }
+  .main-area { margin-left: 0; }
+  .topbar { padding: 0 20px; }
+  .topbar-menu {
+    display: inline-flex;
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .topbar-cta { display: inline-flex; }
+  .topbar-store, .topbar-sep { display: inline; }
+  .topbar-store {
+    max-width: 180px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .topbar-sep { color: var(--muted-light); }
+  .main-content { padding: 20px 20px 44px; }
+  .new-order-layout { grid-template-columns: 1fr; }
+  .order-summary { position: static; }
+}
+
+@media (max-width: 860px) {
+  .topbar-date { display: none; }
+}
+
+@media (max-width: 760px) {
+  .finance-summary-grid,
+  .mini-stat-grid { grid-template-columns: 1fr; gap: 0; }
+  .mini-stat { border-left: none; border-top: 1px solid var(--line); }
+  .mini-stat:first-child { border-top: none; }
+}
+
+@media (max-width: 640px) {
+  .topbar { height: 54px; padding: 0 14px; gap: 10px; }
+  .topbar-right { gap: 8px; }
+  .topbar-page { font-size: 13px; }
+  .topbar-store, .topbar-sep { display: none; }
+  .topbar-cta { width: 34px; padding: 0; }
+  .topbar-cta span { display: none; }
+  .main-content { padding: 16px 14px 36px; }
+  .page-stack { gap: 14px; }
+  .page-head-text h1 { font-size: 21px; }
+  .page-head-text p { font-size: 13px; }
+  .page-head-actions { width: 100%; }
+  .page-head-actions .btn { flex: 1 1 auto; }
+
+  .card-head { padding: 16px 16px 0; }
+  .table-card-head { padding-bottom: 12px; }
+  .card-head h2 { font-size: 14.5px; }
+
+  .orders-control-card { padding: 12px; }
+  .orders-toolbar .search-box,
+  .finance-toolbar .search-box,
+  .stock-toolbar .search-box,
+  .customers-toolbar .search-box {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+  }
+  .orders-toolbar .toolbar-select,
+  .stock-toolbar .toolbar-select { flex: 1 1 100%; width: 100%; }
+  .orders-toolbar .view-toggle { flex: 1 1 100%; justify-content: center; }
+  .view-toggle button { flex: 1; justify-content: center; }
+  .stock-toolbar, .customers-toolbar { padding: 12px; gap: 8px; }
+  .search-result-info { width: 100%; }
+
+  .finance-tabs-row { padding: 12px; }
+  .tabs { flex: 1 1 100%; }
+  .tab { flex: 1; justify-content: center; padding: 0 10px; }
+  .finance-toolbar { flex: 1 1 100%; }
+  .finance-toolbar .search-box { flex: 1 1 100%; max-width: none; }
+  .finance-toolbar .btn { flex: 1 1 100%; }
+
+  .data-table th { padding: 9px 12px; }
+  .data-table td { padding: 11px 12px; }
+  .data-table tfoot td { padding: 11px 12px; }
+
+  .modal-backdrop { padding: 10px; }
+  .modal { max-height: calc(100dvh - 20px); border-radius: 14px; }
+  .modal-head { padding: 15px 16px 12px; }
+  .modal-head h2 { font-size: 16px; }
+  .modal-body { padding: 15px 16px; }
+  .modal-foot { padding: 12px 16px; }
+  .modal-foot > .btn { flex: 1 1 auto; }
+  .receipt-modal .modal-body { padding: 12px; }
+
+  .form-section { padding: 14px; }
+  .new-order-section { padding: 14px; }
+  .metric-card { padding: 14px 16px; }
+  .summary-card { padding: 14px 16px; }
+  .settings-card { padding: 16px; }
+  .period-card { padding: 12px; }
+  .period-label { width: 100%; margin-left: 0; }
+  .alert-list { padding: 10px 16px 0; }
+  .pipeline-bar { margin: 12px 16px 10px; }
+  .pipeline-list { padding: 0 6px; }
+
+  .receipt-paper { padding: 20px 16px 16px; }
+  .receipt-divider { margin: 14px -16px; }
+  .chart-wrap { padding: 0 2px; }
+  .toast { right: 14px; bottom: 14px; left: 14px; max-width: none; }
+
+  .kanban { grid-auto-columns: minmax(256px, 84vw); margin: 0 -2px; padding-right: 2px; padding-left: 2px; }
+  .kanban.single { grid-auto-columns: 100%; }
+  .order-card { padding: 12px 11px; }
+}
+
+@media (max-width: 560px) {
+  .topbar-saved { display: none; }
+  .metric-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-grid .span-2 { grid-column: auto; }
+  .customer-stats { grid-template-columns: 1fr; }
+  .customer-stats > div { border-left: none; border-top: 1px solid var(--line); }
+  .customer-stats > div:first-child { border-top: none; }
+  .segmented-item { min-width: 0; flex: 1 1 28%; padding: 0 8px; font-size: 12px; }
+  .receipt-two-col, .receipt-info-grid { gap: 8px; }
+  .template-editor-head { flex-direction: column; }
+  .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .order-success-actions { width: 100%; }
+  .order-success-actions .btn { flex: 1 1 auto; }
+}
+
+@media (max-width: 420px) {
+  .pay-summary { grid-template-columns: 1fr; }
+  .receipt-actions .btn { flex: 1 1 100%; }
+  .modal-foot { gap: 8px; }
+  .service-grid { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
