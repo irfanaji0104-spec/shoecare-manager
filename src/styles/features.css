@@ -1,0 +1,631 @@
+/* ------------------------------- Login ---------------------------------- */
+
+.auth-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: var(--paper);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 404px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.auth-brand .brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fffefb;
+}
+
+.auth-brand > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.auth-brand strong {
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.auth-brand span {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.auth-head {
+  margin: 20px 0 16px;
+}
+
+.auth-head h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.auth-head p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-password {
+  position: relative;
+}
+
+.auth-password .input {
+  padding-right: 44px;
+}
+
+.auth-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  transform: translateY(-50%);
+}
+
+.auth-submit {
+  height: 40px;
+  margin-top: 4px;
+}
+
+.auth-hint {
+  margin: 14px 0 0;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.auth-hint code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  color: var(--ink-2);
+  font-size: 11px;
+}
+
+.auth-foot {
+  margin: 14px 0 0;
+  color: var(--muted-light);
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ------------------------------- Sidebar user --------------------------- */
+
+.sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sidebar-user-btn {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.sidebar-user-btn:hover {
+  background: var(--surface-2);
+  border-color: var(--line-strong);
+}
+
+.sidebar-user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.sidebar-user-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.sidebar-user-info strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-user-info small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.sidebar-logout {
+  width: 32px;
+  height: 32px;
+}
+
+/* ------------------------------- Akun modal ----------------------------- */
+
+.account-current {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.account-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--accent-ink);
+}
+
+.account-current > div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.account-current strong {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.account-current span {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.account-current small {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+/* --------------------------------- SLA ----------------------------------- */
+
+.sla-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.sla-chip-aman {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.sla-chip-mendekati {
+  background: var(--clay-soft);
+  border-color: var(--clay-line);
+  color: var(--clay);
+}
+
+.sla-chip-lewat {
+  background: var(--danger-soft);
+  border-color: var(--danger-line);
+  color: var(--danger);
+}
+
+.order-card.sla-lewat {
+  border-color: var(--danger-line);
+}
+
+.order-pay-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-pay-row .btn {
+  width: 100%;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.metric-foot b.metric-danger {
+  color: var(--danger);
+}
+
+/* ------------------------------ Modal WhatsApp -------------------------- */
+
+.wa-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.wa-modal-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.wa-modal-head > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.wa-modal-head strong {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.wa-modal-head span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.wa-modal-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.wa-preview {
+  max-height: 300px;
+  margin: 0;
+  padding: 12px 13px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wa-modal-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.wa-modal-note strong {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+/* ------------------------------ Modal QRIS ------------------------------ */
+
+.qr-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.qr-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 200px;
+  height: 200px;
+  flex-shrink: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fffefb;
+}
+
+.qr-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.qr-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+.qr-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.qr-kind {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.qr-info strong {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.qr-info p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* ------------------------------ Label stok ------------------------------ */
+
+.stock-label-paper {
+  max-width: 320px;
+  margin: 0 auto;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.label-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--line-strong);
+  text-align: center;
+}
+
+.label-head strong {
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.label-head span {
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.label-name {
+  margin: 10px 0;
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.label-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  border-top: 1px dotted var(--line);
+  font-size: 11.5px;
+}
+
+.label-row span {
+  color: var(--muted);
+}
+
+.label-row strong {
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.label-foot {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-strong);
+  color: var(--muted-light);
+  font-size: 10px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------ Pengaturan baru ------------------------- */
+
+.segmented-narrow {
+  max-width: 240px;
+}
+
+.sla-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 16px;
+}
+
+.qris-input {
+  min-height: 84px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.template-dot-proses {
+  background: var(--info);
+}
+
+.template-dot-kering {
+  background: var(--clay);
+}
+
+.template-dot-selesai {
+  background: var(--muted);
+}
+
+.stock-table td:last-child {
+  width: 272px;
+}
+
+.orders-table td:last-child {
+  width: 264px;
+}
+
+/* Kanban 5 kolom pas di layar desktop lebar tanpa memotong kolom terakhir */
+.kanban {
+  gap: 10px;
+  grid-auto-columns: minmax(212px, 1fr);
+}
+
+.order-card-top {
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+
+.order-card .order-receipt {
+  padding: 1px 6px 1px 13px;
+  font-size: 10px;
+}
+
+.order-card .order-date {
+  font-size: 10.5px;
+}
+
+/* ------------------------------- Responsif ------------------------------ */
+
+@media (max-width: 760px) {
+  .sla-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .auth-card {
+    padding: 22px 18px;
+  }
+  .orders-toolbar .toolbar-select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .qr-panel {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .qr-info {
+    align-items: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .sla-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.qr-method {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.qr-method .segmented {
+  max-width: 280px;
+}
+
+.order-card .order-date {
+  margin-left: auto;
+}

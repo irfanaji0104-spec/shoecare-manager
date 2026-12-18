@@ -6,6 +6,7 @@ import {
   Minus,
   Pencil,
   Plus,
+  Printer,
   Save,
   Trash2,
 } from 'lucide-react';
@@ -24,6 +25,7 @@ import {
   PageHeader,
   SearchInput,
 } from '../components/ui';
+import StockLabelModal from '../components/StockLabelModal';
 
 const STOCK_STATUS_FILTERS = [
   { id: 'semua', label: 'Semua Status' },
@@ -390,13 +392,14 @@ function HistoryModal({ item, history, onClose }) {
 /* ------------------------------ Halaman utama ----------------------------- */
 
 export default function StockPage({ db, setDb, notify }) {
-  const { stockItems, stockHistory } = db;
+  const { stockItems, stockHistory, settings } = db;
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('semua');
   const [statusFilter, setStatusFilter] = useState('semua');
   const [itemModal, setItemModal] = useState(null);
   const [adjustModal, setAdjustModal] = useState(null);
   const [historyItem, setHistoryItem] = useState(null);
+  const [labelItem, setLabelItem] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const summary = useMemo(() => {
@@ -708,6 +711,15 @@ export default function StockPage({ db, setDb, notify }) {
                           <button
                             type="button"
                             className="icon-btn icon-btn-soft"
+                            onClick={() => setLabelItem(item)}
+                            title="Cetak label stok ke printer thermal"
+                            aria-label={`Cetak label ${item.name}`}
+                          >
+                            <Printer size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn-soft"
                             onClick={() => setItemModal({ mode: 'edit', item })}
                             title="Edit bahan"
                             aria-label={`Edit bahan ${item.name}`}
@@ -811,6 +823,13 @@ export default function StockPage({ db, setDb, notify }) {
           item={historyItem}
           history={selectedHistory}
           onClose={() => setHistoryItem(null)}
+        />
+      )}
+      {labelItem && (
+        <StockLabelModal
+          item={labelItem}
+          settings={settings}
+          onClose={() => setLabelItem(null)}
         />
       )}
       <ConfirmDialog

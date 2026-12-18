@@ -1,4 +1,5 @@
 import {
+  DEFAULT_SLA,
   DEFAULT_WA_TEMPLATES,
   EXPENSE_CATEGORIES,
   ORDER_STATUS_META,
@@ -60,6 +61,46 @@ export function isOrderOverdue(order) {
 
 export function getServiceDefaults(serviceType) {
   return SERVICE_OPTIONS.find((service) => service.type === serviceType) || SERVICE_OPTIONS[0];
+}
+
+/* -------------------------------------------------------------------------- */
+/* SLA per status                                                             */
+/* -------------------------------------------------------------------------- */
+
+export function formatSlaRemaining(ms) {
+  const abs = Math.abs(Number(ms) || 0);
+  const totalMinutes = Math.max(1, Math.round(abs / 60000));
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) return hours > 0 ? `${days} hari ${hours} jam` : `${days} hari`;
+  if (hours > 0) return minutes > 0 ? `${hours} jam ${minutes} menit` : `${hours} jam`;
+  return `${minutes} menit`;
+}
+
+/** Keadaan SLA satu order: aman, mendekati, lewat, atau selesai. */
+export function getOrderSla(order, settings, now = new Date()) {
+  if (!order) return null;
+  if (order.status === 'selesai') {
+    return { state: 'selesai', label: 'Selesai', remainingMs: 0, limitDays: 0, deadlineMs: null };
+  }
+  const configured = Number(settings?.sla?.[order.status]);
+  const fallback = Number(DEFAULT_SLA[order.status]) || 1;
+  const limitDays = Number.isFinite(configured) && configured > 0 ? configured : fallback;
+  const startValue = order.statusSince || order.createdAt || now;
+  const startMs = new Date(startValue).getTime();
+  const baseMs = Number.isNaN(startMs) ? now.getTime() : startMs;
+  const limitMs = limitDays * 86400000;
+  const deadlineMs = baseMs + limitMs;
+  const remainingMs = deadlineMs - now.getTime();
+  let state = 'aman';
+  if (remainingMs <= 0) state = 'lewat';
+  else if (remainingMs <= limitMs * 0.25) state = 'mendekati';
+  const label =
+    state === 'lewat'
+      ? `Lewat SLA ${formatSlaRemaining(remainingMs)}`
+      : `SLA ${formatSlaRemaining(remainingMs)} lagi`;
+  return { state, label, remainingMs, limitDays, deadlineMs };
 }
 
 /** Ringkasan semua order per status, termasuk yang sudah selesai. */
@@ -286,6 +327,7 @@ export function getTemplateValues(order, settings) {
     status_bayar: `${getPaymentStatusLabel(order.paymentStatus)} (dibayar ${formatRupiah(paid)})`,
     sisa: remaining > 0 ? formatRupiah(remaining) : 'Rp 0 (Lunas)',
     estimasi: formatDateLong(order.estimatedDone),
+    status: getStatusLabel(order.status),
     toko: cleanSettings.storeName || 'ShoeCare Manager',
     alamat: cleanSettings.address || '-',
     telepon: cleanSettings.phone || '-',
@@ -293,7 +335,7 @@ export function getTemplateValues(order, settings) {
   };
 }
 
-/** type: 'confirm' | 'ready' */
+/** type: 'confirm' | 'proses' | 'kering' | 'ready' | 'selesai' */
 export function buildOrderMessage(order, settings, type = 'confirm') {
   const templates = { ...DEFAULT_WA_TEMPLATES, ...(settings?.waTemplates || {}) };
   const template = templates[type] || templates.confirm;
@@ -302,6 +344,42 @@ export function buildOrderMessage(order, settings, type = 'confirm') {
 
 export function buildOrderWaLink(order, settings, type = 'confirm') {
   return waLink(order.whatsapp, buildOrderMessage(order, settings, type));
+}
+
+/** Template WhatsApp yang cocok dengan status order saat ini. */
+export const STATUS_WA_TEMPLATE = {
+  antre: 'confirm',
+  proses: 'proses',
+  kering: 'kering',
+  siap: 'ready',
+  selesai: 'selesai',
+};
+
+export function getStatusWaTemplate(order) {
+  return STATUS_WA_TEMPLATE[order?.status] || 'confirm';
+}
+
+export function getStatusWaLabel(status) {
+  switch (status) {
+    case 'proses':
+      return 'Info Dalam Proses';
+    case 'kering':
+      return 'Info Pengeringan';
+    case 'siap':
+      return 'Notifikasi Siap Ambil';
+    case 'selesai':
+      return 'Info Selesai';
+    default:
+      return 'Konfirmasi Order';
+  }
+}
+
+export function buildStatusMessage(order, settings) {
+  return buildOrderMessage(order, settings, getStatusWaTemplate(order));
+}
+
+export function buildStatusWaLink(order, settings) {
+  return buildOrderWaLink(order, settings, getStatusWaTemplate(order));
 }
 
 export function buildCustomerChatLink(customer, settings) {

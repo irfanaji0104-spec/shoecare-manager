@@ -93,6 +93,22 @@ Terima kasih telah menggunakan layanan *{toko}*. Berikut konfirmasi order Anda:
 📅 Estimasi selesai: {estimasi}
 
 Kami akan mengabari begitu sepatu siap diambil. Terima kasih! 🙏`,
+  proses: `Halo {nama} 👋
+
+Sepatu *{sepatu}* dengan nomor nota *{nota}* sedang *DALAM PROSES PENGERJAAN* di {toko}.
+
+✨ Layanan: {layanan}
+📅 Estimasi selesai: {estimasi}
+📌 Sisa bayar: {sisa}
+
+Kami akan mengabari lagi setelah sepatu selesai dan siap diambil. Terima kasih! 🙏`,
+  kering: `Halo {nama} 👋
+
+Sepatu *{sepatu}* dengan nomor nota *{nota}* sedang *DALAM TAHAP PENGERINGAN* di {toko}.
+
+📅 Estimasi selesai: {estimasi}
+
+Kami akan mengabari lagi begitu sepatu siap diambil. Terima kasih! 🙏`,
   ready: `Halo {nama} 👋
 
 Kabar baik! Sepatu *{sepatu}* dengan nomor nota *{nota}* sudah *SIAP DIAMBIL* di {toko}. 🎉
@@ -105,6 +121,19 @@ Kabar baik! Sepatu *{sepatu}* dengan nomor nota *{nota}* sudah *SIAP DIAMBIL* di
 🕘 Jam operasional: {jam}
 
 Silakan datang membawa nota ini. Terima kasih telah mempercayakan sepatu Anda kepada kami! 🙏`,
+  selesai: `Halo {nama} 👋
+
+Terima kasih! Order *{nota}* untuk sepatu *{sepatu}* sudah *SELESAI* dan diambil di {toko}.
+
+Kami tunggu kedatangan Anda lagi untuk perawatan sepatu berikutnya. 🙏`,
+};
+
+/** Batas waktu pengerjaan per status (hari). Tidak dipakai untuk status selesai. */
+export const DEFAULT_SLA = {
+  antre: 1,
+  proses: 2,
+  kering: 1,
+  siap: 2,
 };
 
 export const WA_PLACEHOLDERS = [
@@ -120,6 +149,7 @@ export const WA_PLACEHOLDERS = [
   { key: '{alamat}', desc: 'Alamat toko' },
   { key: '{telepon}', desc: 'Nomor WhatsApp toko' },
   { key: '{jam}', desc: 'Jam operasional' },
+  { key: '{status}', desc: 'Status order saat ini' },
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -128,5 +158,8 @@ export const DEFAULT_SETTINGS = {
   address: 'Jl. Melati No. 12, Bandung',
   phone: '081234567890',
   operationalHours: 'Senin–Sabtu, 09.00–20.00 WIB',
+  sla: { ...DEFAULT_SLA },
+  receiptWidth: '58',
+  qrisPayload: '',
   waTemplates: { ...DEFAULT_WA_TEMPLATES },
 };

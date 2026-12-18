@@ -11,12 +11,22 @@ import {
 } from '../lib/format';
 import {
   buildOrderWaLink,
+  buildStatusWaLink,
   getPaidAmount,
   getPaymentStatusLabel,
   getRemainingAmount,
   getServiceLabel,
 } from '../lib/domain';
+import { printDocument } from '../lib/print';
 import { Badge, Modal } from './ui';
+
+const STATUS_SEND_LABEL = {
+  antre: 'Kirim Konfirmasi',
+  proses: 'Kirim Info Proses',
+  kering: 'Kirim Info Kering',
+  siap: 'Kirim Siap Ambil',
+  selesai: 'Kirim Info Selesai',
+};
 
 export default function ReceiptModal({ open, order, settings, onClose }) {
   if (!open || !order) return null;
@@ -26,12 +36,11 @@ export default function ReceiptModal({ open, order, settings, onClose }) {
   const statusMeta = ORDER_STATUS_META[order.status] || { label: order.status, tone: 'neutral' };
   const lastPayment = [...(order.payments || [])]
     .sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-  const isReady = order.status === 'siap' || order.status === 'selesai';
   const confirmLink = buildOrderWaLink(order, settings, 'confirm');
-  const readyLink = buildOrderWaLink(order, settings, 'ready');
+  const statusLink = buildStatusWaLink(order, settings);
 
   const handlePrint = () => {
-    window.print();
+    printDocument(settings.receiptWidth);
   };
 
   return (
@@ -45,7 +54,7 @@ export default function ReceiptModal({ open, order, settings, onClose }) {
       footer={
         <div className="receipt-actions-wrap">
           <div className="receipt-actions">
-            <button type="button" className="btn btn-outline" onClick={handlePrint}>
+            <button type="button" className="btn btn-outline" onClick={handlePrint} title={`Cetak ke printer thermal ${settings.receiptWidth === '80' ? '80' : '58'} mm`}>
               <Printer size={17} />
               Cetak Nota
             </button>
@@ -53,28 +62,15 @@ export default function ReceiptModal({ open, order, settings, onClose }) {
               <MessageCircle size={17} />
               Kirim Konfirmasi
             </a>
-            {isReady ? (
-              <a className="btn btn-wa" href={readyLink} target="_blank" rel="noreferrer">
-                <CheckCircle2 size={17} />
-                Kirim Siap Ambil
-              </a>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-wa"
-                disabled
-                title="Ubah status ke Siap Ambil terlebih dahulu untuk mengirim notifikasi ini."
-              >
-                <CheckCircle2 size={17} />
-                Kirim Siap Ambil
-              </button>
-            )}
+            <a className="btn btn-wa" href={statusLink} target="_blank" rel="noreferrer">
+              <CheckCircle2 size={17} />
+              {STATUS_SEND_LABEL[order.status] || 'Kirim Info Status'}
+            </a>
           </div>
-          {!isReady && (
-            <p className="receipt-actions-note">
-              Tombol “Kirim Siap Ambil” aktif setelah status order diubah menjadi <strong>Siap Ambil</strong>.
-            </p>
-          )}
+          <p className="receipt-actions-note">
+            Cetak nota memakai lebar kertas thermal {settings.receiptWidth === '80' ? '80' : '58'} mm (bisa diubah di
+            Pengaturan).
+          </p>
         </div>
       }
     >

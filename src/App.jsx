@@ -3,6 +3,9 @@ import { CalendarDays, Menu, Plus, Settings } from 'lucide-react';
 import Sidebar, { NAV_ITEMS } from './components/Sidebar';
 import { Toast } from './components/ui';
 import OrderFormModal from './components/OrderFormModal';
+import LoginScreen from './components/LoginScreen';
+import AccountModal from './components/AccountModal';
+import WhatsAppModal from './components/WhatsAppModal';
 import DashboardPage from './pages/DashboardPage';
 import OrdersPage from './pages/OrdersPage';
 import NewOrderPage from './pages/NewOrderPage';
@@ -11,6 +14,7 @@ import StockPage from './pages/StockPage';
 import CustomersPage from './pages/CustomersPage';
 import SettingsPage from './pages/SettingsPage';
 import { createEmptyDatabase, databaseBackend, initializeDatabase, saveDatabase } from './services/database';
+import { changePassword, getSession, onSignedOut, signIn, signOut } from './services/auth';
 import { getPaidAmount, getStockStatus, isLowStock } from './lib/domain';
 import { formatFullDateWithDay, generateReceiptNo } from './lib/format';
 
@@ -24,17 +28,27 @@ const PAGE_TITLES = {
   settings: 'Pengaturan',
 };
 
+const OWNER_ONLY_PAGES = new Set(['dashboard', 'finance', 'stock', 'customers', 'settings']);
+
+function canAccessPage(target, role) {
+  if (role === 'owner') return true;
+  return !OWNER_ONLY_PAGES.has(target);
+}
+
 function makeId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
 export default function App() {
+  const [auth, setAuth] = useState(undefined);
   const [db, setDb] = useState(null);
   const [ready, setReady] = useState(false);
   const [page, setPage] = useState('dashboard');
   const [orderStatusFilter, setOrderStatusFilter] = useState('semua');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [orderModal, setOrderModal] = useState({ open: false, order: null });
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [waTarget, setWaTarget] = useState(null);
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
   const storageWarned = useRef(false);
@@ -52,10 +66,54 @@ export default function App() {
     [],
   );
 
-  /* Muat data dari Supabase (atau localStorage bila database belum diatur). */
+  /* Periksa sesi login yang tersimpan saat aplikasi dibuka. */
   useEffect(() => {
     let active = true;
-    initializeDatabase()
+    getSession()
+      .then((session) => {
+        if (active) setAuth(session);
+      })
+      .catch(() => {
+        if (active) setAuth(null);
+      });
+    const unsubscribe = onSignedOut(() => {
+      if (active) setAuth(null);
+    });
+    return () => {
+      active = false;
+      unsubscribe?.();
+    };
+  }, []);
+
+  /* Halaman awal sesuai peran, dan arahkan operator bila membuka halaman pemilik. */
+  useEffect(() => {
+    if (auth === undefined) return;
+    if (!auth) {
+      setPage('dashboard');
+      return;
+    }
+    if (!canAccessPage(page, auth.role)) {
+      setPage(auth.role === 'owner' ? 'dashboard' : 'orders');
+    }
+  }, [auth, page]);
+
+  useEffect(() => {
+    if (!auth) return;
+    setPage(auth.role === 'owner' ? 'dashboard' : 'orders');
+  }, [auth?.user?.id, auth?.role]);
+
+  /* Muat data dari Supabase (atau localStorage bila database belum diatur). */
+  useEffect(() => {
+    if (!auth) {
+      setDb(null);
+      setReady(false);
+      return undefined;
+    }
+    let active = true;
+    setReady(false);
+    setDb(null);
+    storageWarned.current = false;
+    initializeDatabase(auth.role)
       .then((loaded) => {
         if (!active) return;
         setDb(loaded);
@@ -76,15 +134,15 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [notify]);
+  }, [auth, notify]);
 
   /* Simpan otomatis setiap state berubah (ke Supabase atau localStorage). */
   useEffect(() => {
-    if (!ready || !db) return undefined;
+    if (!ready || !db || !auth) return undefined;
     let cancelled = false;
     const delay = databaseBackend === 'supabase' ? 300 : 0;
     const timer = window.setTimeout(() => {
-      saveDatabase(db).then((success) => {
+      saveDatabase(db, auth.role).then((success) => {
         if (cancelled || success || storageWarned.current) return;
         storageWarned.current = true;
         notify(
@@ -99,7 +157,7 @@ export default function App() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [db, ready, notify]);
+  }, [db, ready, auth, notify]);
 
   useEffect(() => {
     const storeName = db?.settings?.storeName;
@@ -116,12 +174,44 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [sidebarOpen]);
 
-  const navigate = useCallback((target, filter) => {
-    if (target === 'orders') setOrderStatusFilter(filter || 'semua');
-    setPage(target);
-    setSidebarOpen(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleLogin = useCallback(async (username, password) => {
+    const session = await signIn(username, password);
+    setAuth(session);
+    return session;
   }, []);
+
+  const handleLogout = useCallback(async () => {
+    try {
+      await signOut();
+    } catch (error) {
+      // Tetap bersihkan sesi di sisi aplikasi.
+    }
+    setAuth(null);
+    setDb(null);
+    setReady(false);
+    setSidebarOpen(false);
+    setAccountOpen(false);
+  }, []);
+
+  const handleChangePassword = useCallback(
+    async (newPassword) => {
+      await changePassword(newPassword);
+      notify('Sandi berhasil diganti.');
+    },
+    [notify],
+  );
+
+  const navigate = useCallback(
+    (target, filter) => {
+      const role = auth?.role;
+      const safeTarget = canAccessPage(target, role) ? target : 'orders';
+      if (safeTarget === 'orders') setOrderStatusFilter(filter || 'semua');
+      setPage(safeTarget);
+      setSidebarOpen(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [auth?.role],
+  );
 
   const openNewOrder = useCallback(() => {
     navigate('new-order');
@@ -144,6 +234,7 @@ export default function App() {
         id: makeId('ord'),
         receiptNo,
         createdAt: now.toISOString(),
+        statusSince: now.toISOString(),
         customerName: payload.customerName,
         whatsapp: payload.whatsapp,
         shoe: payload.shoe,
@@ -180,6 +271,7 @@ export default function App() {
     const editing = orderModal.order;
     if (!editing) return;
 
+    const statusChanged = payload.status !== editing.status;
     setDb((previous) => ({
       ...previous,
       orders: previous.orders.map((order) => {
@@ -206,12 +298,28 @@ export default function App() {
           price: payload.price,
           estimatedDone: payload.estimatedDone,
           status: payload.status,
+          statusSince: statusChanged ? now.toISOString() : order.statusSince || order.createdAt,
           paymentStatus: payload.paymentStatus,
           payments,
         };
       }),
     }));
     notify(`Order ${editing.receiptNo} berhasil diperbarui.`);
+    if (statusChanged && payload.status !== 'antre') {
+      setWaTarget({
+        ...editing,
+        customerName: payload.customerName,
+        whatsapp: payload.whatsapp,
+        shoe: payload.shoe,
+        serviceType: payload.serviceType,
+        serviceName: payload.serviceName,
+        price: payload.price,
+        estimatedDone: payload.estimatedDone,
+        status: payload.status,
+        statusSince: now.toISOString(),
+        paymentStatus: payload.paymentStatus,
+      });
+    }
     closeOrderModal();
   };
 
@@ -230,20 +338,24 @@ export default function App() {
     };
   }, [db?.orders, db?.stockItems]);
 
-  const currentTitle = PAGE_TITLES[page] || (NAV_ITEMS.find((item) => item.id === page)?.label ?? 'Dashboard');
+  const role = auth?.role || 'operator';
+  const safePage = canAccessPage(page, role) ? page : 'orders';
+  const currentTitle = PAGE_TITLES[safePage] || (NAV_ITEMS.find((item) => item.id === safePage)?.label ?? 'Dashboard');
 
   const renderPage = () => {
-    switch (page) {
+    switch (safePage) {
       case 'orders':
         return (
           <OrdersPage
             db={db}
             setDb={setDb}
             notify={notify}
+            role={role}
             statusFilter={orderStatusFilter}
             setStatusFilter={setOrderStatusFilter}
             onNewOrder={openNewOrder}
             onEditOrder={openEditOrder}
+            onNotifyOrder={setWaTarget}
           />
         );
       case 'new-order':
@@ -270,6 +382,19 @@ export default function App() {
     }
   };
 
+  if (auth === undefined) {
+    return (
+      <div className="app-loading" role="status" aria-live="polite">
+        <div className="app-loading-mark" aria-hidden="true" />
+        <p>Memeriksa sesi…</p>
+      </div>
+    );
+  }
+
+  if (!auth) {
+    return <LoginScreen onLogin={handleLogin} />;
+  }
+
   if (!db) {
     return (
       <div className="app-loading" role="status" aria-live="polite">
@@ -282,12 +407,20 @@ export default function App() {
   return (
     <div className="app-shell">
       <Sidebar
-        page={page}
+        page={safePage}
         onNavigate={navigate}
         settings={db.settings}
         open={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         counts={counts}
+        role={role}
+        account={{
+          username: auth.user.username,
+          email: auth.user.email,
+          role,
+        }}
+        onOpenAccount={() => setAccountOpen(true)}
+        onLogout={handleLogout}
       />
 
       <div className="main-area">
@@ -318,7 +451,7 @@ export default function App() {
               <i aria-hidden="true" />
               {databaseBackend === 'supabase' ? 'Tersimpan di Supabase' : 'Tersimpan otomatis'}
             </span>
-            {page !== 'new-order' && (
+            {safePage !== 'new-order' && (
               <button
                 type="button"
                 className="btn btn-primary btn-sm topbar-cta"
@@ -330,19 +463,21 @@ export default function App() {
                 <span>Buat Pesanan</span>
               </button>
             )}
-            <button
-              type="button"
-              className="icon-btn topbar-settings"
-              onClick={() => navigate('settings')}
-              title="Pengaturan"
-              aria-label="Buka pengaturan"
-            >
-              <Settings size={17} />
-            </button>
+            {role === 'owner' && (
+              <button
+                type="button"
+                className="icon-btn topbar-settings"
+                onClick={() => navigate('settings')}
+                title="Pengaturan"
+                aria-label="Buka pengaturan"
+              >
+                <Settings size={17} />
+              </button>
+            )}
           </div>
         </header>
 
-        <main className="main-content" key={page}>
+        <main className="main-content" key={safePage}>
           {renderPage()}
         </main>
       </div>
@@ -354,6 +489,25 @@ export default function App() {
         onClose={closeOrderModal}
         onSubmit={handleOrderUpdate}
       />
+
+      <AccountModal
+        open={accountOpen}
+        account={{
+          username: auth.user.username,
+          email: auth.user.email,
+          role,
+        }}
+        onClose={() => setAccountOpen(false)}
+        onChangePassword={handleChangePassword}
+      />
+
+      {waTarget && (
+        <WhatsAppModal
+          order={waTarget}
+          settings={db.settings}
+          onClose={() => setWaTarget(null)}
+        />
+      )}
 
       <Toast toast={toast} />
     </div>

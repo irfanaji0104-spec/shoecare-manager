@@ -12,8 +12,10 @@ import {
   Pencil,
   Phone,
   Plus,
+  QrCode,
   RotateCcw,
   Table2,
+  Timer,
   Trash2,
   Wallet,
 } from 'lucide-react';
@@ -30,9 +32,10 @@ import {
   todayKey,
 } from '../lib/format';
 import {
-  buildOrderWaLink,
+  buildStatusWaLink,
   countOrdersByStatus,
   getNextStatus,
+  getOrderSla,
   getOrdersCsvData,
   getPaidAmount,
   getPaymentStatusLabel,
@@ -44,6 +47,7 @@ import {
 import { Badge, ConfirmDialog, EmptyState, PageHeader, SearchInput } from '../components/ui';
 import PaymentModal from '../components/PaymentModal';
 import ReceiptModal from '../components/ReceiptModal';
+import PaymentQrModal from '../components/PaymentQrModal';
 
 const NEXT_ACTION_LABEL = {
   antre: 'Mulai Proses',
@@ -54,8 +58,10 @@ const NEXT_ACTION_LABEL = {
 function OrderCard({
   order,
   settings,
+  canManage,
   onNext,
   onPay,
+  onQr,
   onReceipt,
   onEdit,
   onDelete,
@@ -64,12 +70,13 @@ function OrderCard({
   const remaining = getRemainingAmount(order);
   const paid = getPaidAmount(order);
   const overdue = isOrderOverdue(order);
+  const sla = getOrderSla(order, settings);
   const paymentMeta = PAYMENT_STATUS_META[order.paymentStatus] || { label: order.paymentStatus, tone: 'neutral' };
-  const confirmLink = buildOrderWaLink(order, settings, 'confirm');
-  const readyLink = buildOrderWaLink(order, settings, 'ready');
+  const statusLink = buildStatusWaLink(order, settings);
+  const readyLink = buildStatusWaLink({ ...order, status: 'siap' }, settings);
 
   return (
-    <article className={`order-card status-${order.status}`}>
+    <article className={`order-card status-${order.status} sla-${sla?.state || 'aman'}`}>
       <div className="order-card-top">
         <span className="order-receipt mono">{order.receiptNo}</span>
         <span className="order-date">{formatDateShort(order.createdAt)}</span>
@@ -116,6 +123,13 @@ function OrderCard({
         <span>Dibayar {formatRupiah(paid)}</span>
       </div>
 
+      {sla && sla.state !== 'selesai' && (
+        <span className={`sla-chip sla-chip-${sla.state}`} title={`Batas waktu tahap ${getStatusLabel(order.status)}: ${sla.limitDays} hari`}>
+          <Timer size={12} aria-hidden="true" />
+          {sla.label}
+        </span>
+      )}
+
       {remaining > 0 && (
         <div className="order-remaining">
           <span>Sisa tagihan</span>
@@ -150,26 +164,38 @@ function OrderCard({
         )}
       </div>
 
-      {remaining > 0 && order.status !== 'siap' && (
-        <button type="button" className="btn btn-soft-emerald btn-sm btn-block" onClick={() => onPay(order, false)}>
-          <Wallet size={15} />
-          Lunasi Sisa {formatRupiah(remaining)}
-        </button>
+      {remaining > 0 && (
+        <div className="order-pay-row">
+          {order.status !== 'siap' && (
+            <button type="button" className="btn btn-soft-emerald btn-sm" onClick={() => onPay(order, false)}>
+              <Wallet size={15} />
+              Lunasi Sisa
+            </button>
+          )}
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => onQr(order)} title="Tampilkan QRIS atau kode pembayaran">
+            <QrCode size={15} />
+            QRIS / Kode Bayar
+          </button>
+        </div>
       )}
 
       <div className="order-card-foot">
         <button type="button" className="icon-btn icon-btn-soft" onClick={() => onReceipt(order)} title="Lihat nota digital" aria-label={`Lihat nota ${order.receiptNo}`}>
           <FileText size={17} />
         </button>
-        <a className="icon-btn icon-btn-soft icon-btn-wa" href={confirmLink} target="_blank" rel="noreferrer" title="Kirim konfirmasi via WhatsApp" aria-label={`Kirim konfirmasi WhatsApp ${order.receiptNo}`}>
+        <a className="icon-btn icon-btn-soft icon-btn-wa" href={statusLink} target="_blank" rel="noreferrer" title="Kirim notifikasi WhatsApp sesuai status" aria-label={`Kirim notifikasi WhatsApp ${order.receiptNo}`}>
           <MessageCircle size={17} />
         </a>
-        <button type="button" className="icon-btn icon-btn-soft" onClick={() => onEdit(order)} title="Edit order" aria-label={`Edit order ${order.receiptNo}`}>
-          <Pencil size={17} />
-        </button>
-        <button type="button" className="icon-btn icon-btn-soft icon-btn-danger" onClick={() => onDelete(order)} title="Hapus order" aria-label={`Hapus order ${order.receiptNo}`}>
-          <Trash2 size={17} />
-        </button>
+        {canManage && (
+          <>
+            <button type="button" className="icon-btn icon-btn-soft" onClick={() => onEdit(order)} title="Edit order" aria-label={`Edit order ${order.receiptNo}`}>
+              <Pencil size={17} />
+            </button>
+            <button type="button" className="icon-btn icon-btn-soft icon-btn-danger" onClick={() => onDelete(order)} title="Hapus order" aria-label={`Hapus order ${order.receiptNo}`}>
+              <Trash2 size={17} />
+            </button>
+          </>
+        )}
       </div>
     </article>
   );
@@ -179,17 +205,22 @@ export default function OrdersPage({
   db,
   setDb,
   notify,
+  role = 'owner',
   statusFilter,
   setStatusFilter,
   onNewOrder,
   onEditOrder,
+  onNotifyOrder,
 }) {
   const { orders, settings } = db;
+  const isOwner = role === 'owner';
   const [search, setSearch] = useState('');
   const [paymentFilter, setPaymentFilter] = useState('semua');
   const [view, setView] = useState('board');
+  const [slaFilter, setSlaFilter] = useState('semua');
   const [receiptOrder, setReceiptOrder] = useState(null);
   const [paymentTarget, setPaymentTarget] = useState(null);
+  const [qrTarget, setQrTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const activeStatus = ORDER_STATUSES.includes(statusFilter) ? statusFilter : 'semua';
@@ -201,6 +232,11 @@ export default function OrdersPage({
     return orders.filter((order) => {
       if (activeStatus !== 'semua' && order.status !== activeStatus) return false;
       if (paymentFilter !== 'semua' && order.paymentStatus !== paymentFilter) return false;
+      if (slaFilter !== 'semua') {
+        const sla = getOrderSla(order, settings);
+        if (slaFilter === 'lewat' && sla?.state !== 'lewat') return false;
+        if (slaFilter === 'mendekati' && sla?.state !== 'mendekati') return false;
+      }
       if (!query) return true;
       const haystack = [
         order.receiptNo,
@@ -217,7 +253,7 @@ export default function OrdersPage({
         .toLowerCase();
       return haystack.includes(query);
     });
-  }, [orders, activeStatus, paymentFilter, search]);
+  }, [orders, activeStatus, paymentFilter, slaFilter, settings, search]);
 
   const visibleCounts = useMemo(() => countOrdersByStatus(filteredOrders), [filteredOrders]);
 
@@ -237,24 +273,25 @@ export default function OrdersPage({
   );
 
   const visibleStatuses = activeStatus === 'semua' ? ORDER_STATUSES : [activeStatus];
-  const hasActiveFilters = Boolean(search.trim()) || paymentFilter !== 'semua' || activeStatus !== 'semua';
+  const hasActiveFilters = Boolean(search.trim()) || paymentFilter !== 'semua' || activeStatus !== 'semua' || slaFilter !== 'semua';
 
   const resetFilters = () => {
     setSearch('');
     setPaymentFilter('semua');
+    setSlaFilter('semua');
     setStatusFilter('semua');
   };
 
   const changeStatus = (order, newStatus, successMessage) => {
+    const updated = { ...order, status: newStatus, statusSince: new Date().toISOString() };
     setDb((previous) => ({
       ...previous,
-      orders: previous.orders.map((item) =>
-        item.id === order.id ? { ...item, status: newStatus } : item,
-      ),
+      orders: previous.orders.map((item) => (item.id === order.id ? updated : item)),
     }));
     if (successMessage) notify(successMessage);
     else if (newStatus === 'siap') notify(`${order.receiptNo} siap diambil. Kirim notifikasi WA ke pelanggan.`, 'info');
     else notify(`${order.receiptNo} dipindahkan ke ${getStatusLabel(newStatus)}.`);
+    if (newStatus !== 'antre') onNotifyOrder?.(updated);
   };
 
   const handleNext = (order, nextStatus) => {
@@ -297,17 +334,57 @@ export default function OrdersPage({
                 payments: [...(item.payments || []), payment],
                 paymentStatus: 'lunas',
                 status: completeAfter ? 'selesai' : item.status,
+                statusSince: completeAfter ? now.toISOString() : item.statusSince || item.createdAt,
               }
             : item,
         ),
       };
     });
 
+    const updated = { ...order, status: completeAfter ? 'selesai' : order.status, statusSince: now.toISOString() };
     setPaymentTarget(null);
     if (completeAfter) {
       notify(`Pembayaran ${formatRupiah(charged)} diterima. Order ${order.receiptNo} selesai.`);
+      onNotifyOrder?.(updated);
     } else {
       notify(`Pembayaran ${formatRupiah(charged)} diterima. Order ${order.receiptNo} lunas.`);
+    }
+  };
+
+  /* Konfirmasi pembayaran QRIS/kode bayar: otomatis menandai order lunas. */
+  const handleQrPaid = (order, qr, method = 'QRIS') => {
+    const now = new Date();
+    let charged = 0;
+    setDb((previous) => {
+      const current = previous.orders.find((item) => item.id === order.id);
+      if (!current) return previous;
+      const remaining = getRemainingAmount(current);
+      if (remaining <= 0) return previous;
+      charged = remaining;
+      const payment = {
+        id: `pay-${now.getTime().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        date: now.toISOString(),
+        amount: remaining,
+        method,
+        label: 'Pelunasan',
+      };
+      return {
+        ...previous,
+        orders: previous.orders.map((item) =>
+          item.id === order.id
+            ? {
+                ...item,
+                payments: [...(item.payments || []), payment],
+                paymentStatus: 'lunas',
+              }
+            : item,
+        ),
+      };
+    });
+    setQrTarget(null);
+    if (charged > 0) {
+      const via = qr?.type === 'qris' ? 'QRIS' : `${method}${qr?.code ? ` (${qr.code})` : ''}`;
+      notify(`Pembayaran ${formatRupiah(charged)} via ${via} diterima. Order ${order.receiptNo} lunas.`);
     }
   };
 
@@ -353,7 +430,7 @@ export default function OrdersPage({
             const paymentMeta = PAYMENT_STATUS_META[order.paymentStatus] || { label: order.paymentStatus, tone: 'neutral' };
             const remaining = getRemainingAmount(order);
             const overdue = isOrderOverdue(order);
-            const waType = order.status === 'siap' || order.status === 'selesai' ? 'ready' : 'confirm';
+            const sla = getOrderSla(order, settings);
             return (
               <tr key={order.id}>
                 <td>
@@ -379,6 +456,12 @@ export default function OrdersPage({
                 <td>
                   <span className={`cell-strong ${overdue ? 'text-danger' : ''}`}>{formatDateShort(order.estimatedDone)}</span>
                   {overdue && <span className="cell-sub cell-danger">Lewat estimasi</span>}
+                  {sla && sla.state !== 'selesai' && (
+                    <span className={`sla-chip sla-chip-${sla.state}`}>
+                      <Timer size={11} aria-hidden="true" />
+                      {sla.label}
+                    </span>
+                  )}
                 </td>
                 <td>
                   <Badge tone={ORDER_STATUS_META[order.status]?.tone || 'neutral'} dot>
@@ -399,25 +482,34 @@ export default function OrdersPage({
                     </button>
                     <a
                       className="icon-btn icon-btn-soft icon-btn-wa"
-                      href={buildOrderWaLink(order, settings, waType)}
+                      href={buildStatusWaLink(order, settings)}
                       target="_blank"
                       rel="noreferrer"
-                      title={waType === 'ready' ? 'Kirim notifikasi siap ambil' : 'Kirim konfirmasi via WhatsApp'}
+                      title="Kirim notifikasi WhatsApp sesuai status"
                       aria-label="Kirim pesan WhatsApp"
                     >
                       <MessageCircle size={16} />
                     </a>
                     {remaining > 0 && (
-                      <button type="button" className="icon-btn icon-btn-soft icon-btn-success" onClick={() => handlePay(order, false)} title="Lunasi sisa pembayaran" aria-label={`Lunasi order ${order.receiptNo}`}>
-                        <Wallet size={16} />
-                      </button>
+                      <> 
+                        <button type="button" className="icon-btn icon-btn-soft" onClick={() => setQrTarget(order)} title="QRIS / kode pembayaran" aria-label={`Tampilkan QR pembayaran ${order.receiptNo}`}>
+                          <QrCode size={16} />
+                        </button>
+                        <button type="button" className="icon-btn icon-btn-soft icon-btn-success" onClick={() => handlePay(order, false)} title="Lunasi sisa pembayaran" aria-label={`Lunasi order ${order.receiptNo}`}>
+                          <Wallet size={16} />
+                        </button>
+                      </>
                     )}
-                    <button type="button" className="icon-btn icon-btn-soft" onClick={() => onEditOrder(order)} title="Edit order" aria-label={`Edit order ${order.receiptNo}`}>
-                      <Pencil size={16} />
-                    </button>
-                    <button type="button" className="icon-btn icon-btn-soft icon-btn-danger" onClick={() => setDeleteTarget(order)} title="Hapus order" aria-label={`Hapus order ${order.receiptNo}`}>
-                      <Trash2 size={16} />
-                    </button>
+                    {isOwner && (
+                      <>
+                        <button type="button" className="icon-btn icon-btn-soft" onClick={() => onEditOrder(order)} title="Edit order" aria-label={`Edit order ${order.receiptNo}`}>
+                          <Pencil size={16} />
+                        </button>
+                        <button type="button" className="icon-btn icon-btn-soft icon-btn-danger" onClick={() => setDeleteTarget(order)} title="Hapus order" aria-label={`Hapus order ${order.receiptNo}`}>
+                          <Trash2 size={16} />
+                        </button>
+                      </>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -489,6 +581,16 @@ export default function OrdersPage({
             <option value="belum">Belum Bayar</option>
             <option value="dp">DP</option>
             <option value="lunas">Lunas</option>
+          </select>
+          <select
+            className="input toolbar-select"
+            value={slaFilter}
+            onChange={(event) => setSlaFilter(event.target.value)}
+            aria-label="Filter batas waktu SLA"
+          >
+            <option value="semua">Semua SLA</option>
+            <option value="mendekati">Mendekati SLA</option>
+            <option value="lewat">Lewat SLA</option>
           </select>
           <div className="view-toggle" role="group" aria-label="Tampilan order">
             <button
@@ -563,8 +665,10 @@ export default function OrdersPage({
                         key={order.id}
                         order={order}
                         settings={settings}
+                        canManage={isOwner}
                         onNext={handleNext}
                         onPay={handlePay}
+                        onQr={setQrTarget}
                         onReceipt={setReceiptOrder}
                         onEdit={onEditOrder}
                         onDelete={setDeleteTarget}
@@ -594,6 +698,15 @@ export default function OrdersPage({
         onClose={() => setPaymentTarget(null)}
         onConfirm={handlePaymentConfirm}
       />
+
+      {qrTarget && (
+        <PaymentQrModal
+          order={qrTarget}
+          settings={settings}
+          onClose={() => setQrTarget(null)}
+          onConfirmPaid={handleQrPaid}
+        />
+      )}
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

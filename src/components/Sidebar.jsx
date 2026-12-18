@@ -4,27 +4,44 @@ import {
   Database,
   Footprints,
   LayoutDashboard,
+  LogOut,
   Plus,
   Settings,
+  ShieldCheck,
   Users,
   Wallet,
   X,
 } from 'lucide-react';
 import { databaseBackend } from '../services/database';
+import { ROLE_LABELS } from '../services/auth';
+import { getInitials } from '../lib/format';
 
 export const NAV_ITEMS = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'orders', label: 'Order & Status', icon: ClipboardList },
-  { id: 'finance', label: 'Keuangan', icon: Wallet },
-  { id: 'stock', label: 'Stok Bahan', icon: Boxes },
-  { id: 'customers', label: 'Pelanggan', icon: Users },
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['owner'] },
+  { id: 'orders', label: 'Order & Status', icon: ClipboardList, roles: ['owner', 'operator'] },
+  { id: 'finance', label: 'Keuangan', icon: Wallet, roles: ['owner'] },
+  { id: 'stock', label: 'Stok Bahan', icon: Boxes, roles: ['owner'] },
+  { id: 'customers', label: 'Pelanggan', icon: Users, roles: ['owner'] },
 ];
 
-export default function Sidebar({ page, onNavigate, settings, open, onClose, counts }) {
+export default function Sidebar({
+  page,
+  onNavigate,
+  settings,
+  open,
+  onClose,
+  counts,
+  role = 'operator',
+  account,
+  onOpenAccount,
+  onLogout,
+}) {
   const handleNavigate = (target) => {
     onNavigate(target);
     onClose?.();
   };
+
+  const visibleItems = NAV_ITEMS.filter((item) => item.roles.includes(role));
 
   return (
     <>
@@ -55,7 +72,7 @@ export default function Sidebar({ page, onNavigate, settings, open, onClose, cou
 
         <nav className="sidebar-nav">
           <span className="nav-section-label">Menu</span>
-          {NAV_ITEMS.map((item) => {
+          {visibleItems.map((item) => {
             const Icon = item.icon;
             const active = page === item.id;
             return (
@@ -82,23 +99,55 @@ export default function Sidebar({ page, onNavigate, settings, open, onClose, cou
         </nav>
 
         <div className="sidebar-bottom">
-          <button
-            type="button"
-            className={`nav-item ${page === 'settings' ? 'active' : ''}`}
-            onClick={() => handleNavigate('settings')}
-            aria-current={page === 'settings' ? 'page' : undefined}
-          >
-            <Settings size={16} />
-            <span className="nav-label">Pengaturan</span>
-          </button>
-          <div className="sidebar-note">
-            <Database size={15} aria-hidden="true" />
-            <p>
-              {databaseBackend === 'supabase'
-                ? 'Data tersimpan di database Supabase.'
-                : 'Data tersimpan otomatis di perangkat ini.'}
-              <span>{databaseBackend === 'supabase' ? 'Database · Supabase' : 'Mode lokal · browser'}</span>
-            </p>
+          {role === 'owner' && (
+            <button
+              type="button"
+              className={`nav-item ${page === 'settings' ? 'active' : ''}`}
+              onClick={() => handleNavigate('settings')}
+              aria-current={page === 'settings' ? 'page' : undefined}
+            >
+              <Settings size={16} />
+              <span className="nav-label">Pengaturan</span>
+            </button>
+          )}
+
+          {role === 'owner' && (
+            <div className="sidebar-note">
+              <Database size={15} aria-hidden="true" />
+              <p>
+                {databaseBackend === 'supabase'
+                  ? 'Data tersimpan di database Supabase.'
+                  : 'Data tersimpan otomatis di perangkat ini.'}
+                <span>{databaseBackend === 'supabase' ? 'Database · Supabase' : 'Mode lokal · browser'}</span>
+              </p>
+            </div>
+          )}
+
+          <div className="sidebar-user">
+            <button
+              type="button"
+              className="sidebar-user-btn"
+              onClick={onOpenAccount}
+              title="Akun & keamanan"
+              aria-label="Buka akun dan keamanan"
+            >
+              <span className="sidebar-user-avatar" aria-hidden="true">
+                <ShieldCheck size={15} />
+              </span>
+              <span className="sidebar-user-info">
+                <strong>{account?.username || getInitials(settings.storeName)}</strong>
+                <small>{ROLE_LABELS[role] || role}</small>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="icon-btn icon-btn-soft sidebar-logout"
+              onClick={onLogout}
+              title="Keluar"
+              aria-label="Keluar dari aplikasi"
+            >
+              <LogOut size={16} />
+            </button>
           </div>
         </div>
       </aside>

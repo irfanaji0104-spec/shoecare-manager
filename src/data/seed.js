@@ -134,6 +134,7 @@ export function createSeedDatabase() {
       price: raw.price,
       estimatedDone: estimateKey(raw.est),
       status: raw.status,
+      statusSince: createdAt,
       paymentStatus: raw.payStatus,
       payments,
     };

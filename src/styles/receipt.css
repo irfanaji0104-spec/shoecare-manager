@@ -208,3 +208,45 @@
   .receipt-divider::before,
   .receipt-divider::after { display: none !important; }
 }
+
+/* --------------------- Cetak thermal 58 mm / 80 mm ----------------------- */
+
+@media print {
+  body.print-thermal #print-area {
+    width: 58mm !important;
+    max-width: 58mm !important;
+    padding: 6px !important;
+    font-size: 10px !important;
+  }
+
+  body.print-thermal.print-80 #print-area {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    padding: 8px !important;
+    font-size: 11px !important;
+  }
+
+  body.print-thermal #print-area .receipt-paper {
+    padding: 0 !important;
+  }
+
+  body.print-thermal #print-area .receipt-logo {
+    display: none !important;
+  }
+
+  body.print-thermal #print-area .receipt-top h2 {
+    font-size: 14px;
+  }
+
+  body.print-thermal #print-area .receipt-divider {
+    margin: 10px -6px;
+  }
+
+  body.print-thermal #print-area .stock-label-paper {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    border: none !important;
+    font-size: 10px !important;
+  }
+}

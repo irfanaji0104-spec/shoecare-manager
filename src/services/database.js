@@ -1,38 +1,53 @@
-import { createClient } from '@supabase/supabase-js';
-import { DB_VERSION, DEFAULT_SETTINGS, DEFAULT_WA_TEMPLATES, STORAGE_KEY } from '../lib/constants';
+import { DB_VERSION, DEFAULT_SETTINGS, DEFAULT_SLA, DEFAULT_WA_TEMPLATES, STORAGE_KEY } from '../lib/constants';
 import { createSeedDatabase } from '../data/seed';
+import { isSupabaseConfigured, supabase } from './supabaseClient';
 
 /**
  * Lapisan penyimpanan (data adapter) untuk ShoeCare Manager.
  *
  * Bila VITE_SUPABASE_URL dan VITE_SUPABASE_ANON_KEY diisi, data disimpan di
- * Supabase (Postgres) dan bisa dibuka dari perangkat lain. Bila belum diisi,
- * aplikasi memakai localStorage browser sebagai mode lokal.
+ * Supabase (Postgres) dan hanya bisa diakses setelah login.
+ * Bila belum diisi, aplikasi memakai localStorage browser sebagai mode lokal.
  *
- * Bentuk state yang dipakai halaman selalu sama:
- * { version, settings, orders, manualIncomes, expenses, stockItems, stockHistory }
+ * Peran "operator" hanya memuat dan menyimpan order. Tabel keuangan, stok,
+ * dan pengaturan hanya tersedia untuk peran "owner", baik di aplikasi maupun
+ * lewat RLS di database.
  */
 
-const SUPABASE_URL = String(import.meta.env.VITE_SUPABASE_URL || '').trim();
-const SUPABASE_ANON_KEY = String(import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
-
-export const databaseBackend = SUPABASE_URL && SUPABASE_ANON_KEY ? 'supabase' : 'local';
+export const databaseBackend = isSupabaseConfigured ? 'supabase' : 'local';
 export const isSupabaseEnabled = databaseBackend === 'supabase';
 
-const supabase = isSupabaseEnabled ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-
 const SETTINGS_ROW_ID = 'default';
+let activeRole = 'owner';
+
+/** Mengatur peran aktif untuk pemuatan dan penyimpanan data. */
+export function setDatabaseRole(role) {
+  activeRole = role === 'owner' ? 'owner' : 'operator';
+}
+
+function isOwner() {
+  return activeRole === 'owner';
+}
+
+function getAllowedCollections() {
+  return isOwner() ? COLLECTIONS : COLLECTIONS.filter((collection) => collection.key === 'orders');
+}
 
 export function normalizeDatabase(input) {
   const source = input && typeof input === 'object' ? input : {};
+  const rawSettings = source.settings && typeof source.settings === 'object' ? source.settings : {};
   return {
     version: DB_VERSION,
     settings: {
       ...DEFAULT_SETTINGS,
-      ...(source.settings || {}),
+      ...rawSettings,
+      sla: {
+        ...DEFAULT_SLA,
+        ...(rawSettings.sla || {}),
+      },
       waTemplates: {
         ...DEFAULT_WA_TEMPLATES,
-        ...(source.settings?.waTemplates || {}),
+        ...(rawSettings.waTemplates || {}),
       },
     },
     orders: Array.isArray(source.orders) ? source.orders : [],
@@ -62,6 +77,7 @@ function orderToRow(order) {
     price: Number(order.price) || 0,
     estimated_done: order.estimatedDone ?? null,
     status: order.status ?? 'antre',
+    status_since: order.statusSince ?? order.createdAt ?? null,
     payment_status: order.paymentStatus ?? 'belum',
     payments: Array.isArray(order.payments) ? order.payments : [],
   };
@@ -80,6 +96,7 @@ function orderFromRow(row) {
     price: Number(row.price) || 0,
     estimatedDone: row.estimated_done ?? '',
     status: row.status ?? 'antre',
+    statusSince: row.status_since ?? row.created_at ?? '',
     paymentStatus: row.payment_status ?? 'belum',
     payments: Array.isArray(row.payments) ? row.payments : [],
   };
@@ -267,22 +284,24 @@ function diffRows(previousRows, currentRows) {
 }
 
 async function loadFromSupabase() {
+  lastSynced = null;
+  const collectionsAllowed = getAllowedCollections();
   const [settingsRes, ...collectionResults] = await Promise.all([
     supabase.from('app_settings').select('data').eq('id', SETTINGS_ROW_ID).maybeSingle(),
-    ...COLLECTIONS.map((collection) => fetchCollection(collection)),
+    ...collectionsAllowed.map((collection) => fetchCollection(collection)),
   ]);
   if (settingsRes.error) throw settingsRes.error;
 
   const collections = {};
-  COLLECTIONS.forEach(({ key }, index) => {
+  collectionsAllowed.forEach(({ key }, index) => {
     collections[key] = collectionResults[index];
   });
 
   const savedSettings = settingsRes.data?.data || null;
   const totalRows = Object.values(collections).reduce((sum, rows) => sum + rows.length, 0);
 
-  /* Database masih kosong: isi sekali dengan data contoh yang sudah dipangkas. */
-  if (!savedSettings && totalRows === 0) {
+  /* Database masih kosong: isi sekali dengan data contoh (hanya pemilik). */
+  if (isOwner() && !savedSettings && totalRows === 0) {
     const seeded = createSeedDatabase();
     await writeAllToSupabase(seeded);
     lastSynced = JSON.stringify(seeded);
@@ -301,7 +320,7 @@ async function writeDiffToSupabase(database) {
   const previous = lastSynced ? JSON.parse(lastSynced) : createEmptyDatabase();
   const requests = [];
 
-  if (JSON.stringify(previous.settings) !== JSON.stringify(database.settings)) {
+  if (isOwner() && JSON.stringify(previous.settings) !== JSON.stringify(database.settings)) {
     requests.push(
       supabase.from('app_settings').upsert({
         id: SETTINGS_ROW_ID,
@@ -311,7 +330,7 @@ async function writeDiffToSupabase(database) {
     );
   }
 
-  COLLECTIONS.forEach(({ key, table, toRow }) => {
+  getAllowedCollections().forEach(({ key, table, toRow }) => {
     const { changed, removed } = diffRows(previous[key] || [], database[key] || []);
     if (changed.length > 0) requests.push(supabase.from(table).upsert(changed.map(toRow)));
     if (removed.length > 0) requests.push(supabase.from(table).delete().in('id', removed));
@@ -328,9 +347,11 @@ async function writeDiffToSupabase(database) {
 
 /**
  * Muat data tersimpan. Di mode Supabase, database kosong akan diisi data contoh
- * satu kali. Di mode lokal, data contoh juga dipakai saat browser masih kosong.
+ * satu kali oleh pemilik. Di mode lokal, data contoh juga dipakai saat browser
+ * masih kosong.
  */
-export async function initializeDatabase() {
+export async function initializeDatabase(role) {
+  if (role) setDatabaseRole(role);
   if (!isSupabaseEnabled) {
     const existing = loadLocalDatabase();
     if (existing) return existing;
@@ -342,7 +363,8 @@ export async function initializeDatabase() {
 }
 
 /** Simpan state. Mengembalikan Promise<boolean>: true bila berhasil. */
-export function saveDatabase(database) {
+export function saveDatabase(database, role) {
+  if (role) setDatabaseRole(role);
   if (!isSupabaseEnabled) return Promise.resolve(saveLocalDatabase(database));
 
   const task = saveQueue

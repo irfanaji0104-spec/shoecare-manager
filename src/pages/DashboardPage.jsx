@@ -28,6 +28,7 @@ import {
 import {
   buildCashflow,
   countOrdersByStatus,
+  getOrderSla,
   getPaidAmount,
   getRemainingAmount,
   getStockStatus,
@@ -58,6 +59,7 @@ export default function DashboardPage({ db, onNavigate, onNewOrder }) {
     const activeOrders = orders.filter((order) => order.status !== 'selesai');
     const readyCount = counts.siap || 0;
     const inProgressCount = (counts.antre || 0) + (counts.proses || 0) + (counts.kering || 0);
+    const slaOverdue = activeOrders.filter((order) => getOrderSla(order, settings).state === 'lewat').length;
     const lowStock = stockItems
       .filter(isLowStock)
       .map((item) => ({ ...item, statusInfo: getStockStatus(item) }))
@@ -76,13 +78,14 @@ export default function DashboardPage({ db, onNavigate, onNewOrder }) {
       activeOrders,
       readyCount,
       inProgressCount,
+      slaOverdue,
       lowStock,
       recentOrders,
       totalOrders,
     };
-  }, [orders, manualIncomes, expenses, stockItems]);
+  }, [orders, manualIncomes, expenses, stockItems, settings]);
 
-  const { cashToday, cashMonth, counts, activeOrders, readyCount, inProgressCount, lowStock, recentOrders, totalOrders } = data;
+  const { cashToday, cashMonth, counts, activeOrders, readyCount, inProgressCount, slaOverdue, lowStock, recentOrders, totalOrders } = data;
   const netToday = cashToday.totalIncome - cashToday.totalExpense;
   const netMonth = cashMonth.net;
 
@@ -137,6 +140,12 @@ export default function DashboardPage({ db, onNavigate, onNewOrder }) {
           </strong>
           <div className="metric-foot">
             <b>{readyCount}</b> siap ambil · <b>{inProgressCount}</b> dalam proses
+            {slaOverdue > 0 && (
+              <>
+                {' '}
+                · <b className="metric-danger">{slaOverdue} lewat SLA</b>
+              </>
+            )}
           </div>
         </article>
       </section>

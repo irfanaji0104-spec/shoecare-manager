@@ -2,20 +2,40 @@ import { useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
+  Clock,
   Database,
   Info,
   MessageCircle,
+  Printer,
+  QrCode,
   RotateCcw,
   Save,
   Store,
 } from 'lucide-react';
 import {
+  DEFAULT_SLA,
   DEFAULT_WA_TEMPLATES,
   WA_PLACEHOLDERS,
 } from '../lib/constants';
 import { isValidWhatsApp } from '../lib/format';
+import { isValidQrisPayload } from '../lib/qris';
 import { Field, PageHeader } from '../components/ui';
 import { databaseBackend } from '../services/database';
+
+const TEMPLATE_FIELDS = [
+  { key: 'confirm', field: 'confirmTemplate', label: 'Template Konfirmasi Order', desc: 'Dikirim saat order baru masuk untuk mengonfirmasi rincian nota.', dot: 'confirm' },
+  { key: 'proses', field: 'prosesTemplate', label: 'Template Dalam Proses', desc: 'Dikirim saat status berubah menjadi Proses.', dot: 'proses' },
+  { key: 'kering', field: 'keringTemplate', label: 'Template Pengeringan', desc: 'Dikirim saat status berubah menjadi Kering.', dot: 'kering' },
+  { key: 'ready', field: 'readyTemplate', label: 'Template Siap Ambil', desc: 'Dikirim saat status berubah menjadi Siap Ambil.', dot: 'ready' },
+  { key: 'selesai', field: 'selesaiTemplate', label: 'Template Selesai', desc: 'Dikirim saat order selesai dan sudah diambil.', dot: 'selesai' },
+];
+
+const SLA_FIELDS = [
+  { key: 'antre', label: 'Antre', desc: 'Batas menunggu sebelum dikerjakan' },
+  { key: 'proses', label: 'Proses', desc: 'Batas pencucian dan pembersihan' },
+  { key: 'kering', label: 'Kering', desc: 'Batas tahap pengeringan' },
+  { key: 'siap', label: 'Siap Ambil', desc: 'Batas menunggu diambil pelanggan' },
+];
 
 export default function SettingsPage({ settings, onSave }) {
   const [form, setForm] = useState(() => ({
@@ -25,13 +45,32 @@ export default function SettingsPage({ settings, onSave }) {
     phone: settings.phone || '',
     operationalHours: settings.operationalHours || '',
     confirmTemplate: settings.waTemplates?.confirm || DEFAULT_WA_TEMPLATES.confirm,
+    prosesTemplate: settings.waTemplates?.proses || DEFAULT_WA_TEMPLATES.proses,
+    keringTemplate: settings.waTemplates?.kering || DEFAULT_WA_TEMPLATES.kering,
     readyTemplate: settings.waTemplates?.ready || DEFAULT_WA_TEMPLATES.ready,
+    selesaiTemplate: settings.waTemplates?.selesai || DEFAULT_WA_TEMPLATES.selesai,
+    sla: Object.fromEntries(
+      SLA_FIELDS.map(({ key }) => [key, String(settings.sla?.[key] ?? DEFAULT_SLA[key])]),
+    ),
+    receiptWidth: settings.receiptWidth === '80' ? '80' : '58',
+    qrisPayload: settings.qrisPayload || '',
   }));
   const [errors, setErrors] = useState({});
 
   const setField = (field, value) => {
     setForm((previous) => ({ ...previous, [field]: value }));
     setErrors((previous) => {
+      if (!previous[field]) return previous;
+      const next = { ...previous };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const setSla = (key, value) => {
+    setForm((previous) => ({ ...previous, sla: { ...previous.sla, [key]: value } }));
+    setErrors((previous) => {
+      const field = `sla-${key}`;
       if (!previous[field]) return previous;
       const next = { ...previous };
       delete next[field];
@@ -46,8 +85,19 @@ export default function SettingsPage({ settings, onSave }) {
     if (form.phone.trim() && !isValidWhatsApp(form.phone)) {
       nextErrors.phone = 'Nomor WhatsApp toko tidak valid. Contoh: 081234567890.';
     }
-    if (!form.confirmTemplate.trim()) nextErrors.confirmTemplate = 'Template konfirmasi order wajib diisi.';
-    if (!form.readyTemplate.trim()) nextErrors.readyTemplate = 'Template notifikasi siap ambil wajib diisi.';
+    TEMPLATE_FIELDS.forEach(({ field, label }) => {
+      if (!String(form[field] || '').trim()) nextErrors[field] = `${label} wajib diisi.`;
+    });
+    SLA_FIELDS.forEach(({ key, label }) => {
+      const value = Number(form.sla[key]);
+      if (!Number.isFinite(value) || value <= 0 || value > 30) {
+        nextErrors[`sla-${key}`] = `Batas ${label} harus angka lebih dari 0 dan maksimal 30 hari.`;
+      }
+    });
+    const cleanQris = String(form.qrisPayload || '').replace(/[\r\n\t]+/g, '').trim();
+    if (cleanQris && !isValidQrisPayload(cleanQris)) {
+      nextErrors.qrisPayload = 'Payload QRIS tidak valid. Pastikan kode QRIS statis tersalin lengkap beserta CRC-nya.';
+    }
 
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -64,10 +114,12 @@ export default function SettingsPage({ settings, onSave }) {
       address: form.address.trim(),
       phone: form.phone.trim(),
       operationalHours: form.operationalHours.trim(),
-      waTemplates: {
-        confirm: form.confirmTemplate,
-        ready: form.readyTemplate,
-      },
+      waTemplates: Object.fromEntries(
+        TEMPLATE_FIELDS.map(({ key, field }) => [key, String(form[field] || '')]),
+      ),
+      sla: Object.fromEntries(SLA_FIELDS.map(({ key }) => [key, Number(form.sla[key])])),
+      receiptWidth: form.receiptWidth === '80' ? '80' : '58',
+      qrisPayload: cleanQris,
     });
     setErrors({});
   };
@@ -77,12 +129,13 @@ export default function SettingsPage({ settings, onSave }) {
   };
 
   const hasErrors = Object.keys(errors).length > 0;
+  const qrisValid = isValidQrisPayload(form.qrisPayload);
 
   return (
     <div className="page-stack settings-page">
       <PageHeader
         title="Pengaturan"
-        subtitle="Atur identitas toko, template WhatsApp, dan penyimpanan data."
+        subtitle="Atur identitas toko, template WhatsApp, SLA, QRIS, printer, dan penyimpanan data."
         actions={
           <button type="submit" form="settings-form" className="btn btn-primary">
             <Save size={17} />
@@ -173,8 +226,7 @@ export default function SettingsPage({ settings, onSave }) {
             <div>
               <h2>Template Pesan WhatsApp</h2>
               <p>
-                Pesan otomatis untuk tombol <strong>Kirim Konfirmasi</strong> dan <strong>Kirim Siap Ambil</strong> di nota
-                order. Anda bisa memakai placeholder berikut:
+                Setiap perubahan status mengirim pesan sesuai template. Anda bisa memakai placeholder berikut:
               </p>
             </div>
           </div>
@@ -189,84 +241,156 @@ export default function SettingsPage({ settings, onSave }) {
           </div>
 
           <div className="template-grid">
-            <div className={`template-editor ${errors.confirmTemplate ? 'has-error' : ''}`}>
-              <div className="template-editor-head">
-                <div>
-                  <h3>
-                    <span className="template-dot template-dot-confirm" />
-                    Template Konfirmasi Order
-                  </h3>
-                  <p>Dikirim saat order baru masuk untuk mengonfirmasi rincian nota.</p>
+            {TEMPLATE_FIELDS.map(({ key, field, label, desc, dot }) => (
+              <div key={key} className={`template-editor ${errors[field] ? 'has-error' : ''}`}>
+                <div className="template-editor-head">
+                  <div>
+                    <h3>
+                      <span className={`template-dot template-dot-${dot}`} />
+                      {label}
+                    </h3>
+                    <p>{desc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-xs"
+                    onClick={() => resetTemplate(field, key)}
+                  >
+                    <RotateCcw size={14} />
+                    Template bawaan
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-xs"
-                  onClick={() => resetTemplate('confirmTemplate', 'confirm')}
-                >
-                  <RotateCcw size={14} />
-                  Template bawaan
-                </button>
+                <label htmlFor={`settings-${field}`} className="sr-only">
+                  {label}
+                </label>
+                <textarea
+                  id={`settings-${field}`}
+                  className="input textarea template-area"
+                  rows={9}
+                  value={form[field]}
+                  onChange={(event) => setField(field, event.target.value)}
+                />
+                {errors[field] ? (
+                  <span className="field-error" role="alert">
+                    {errors[field]}
+                  </span>
+                ) : (
+                  <span className="field-hint">
+                    Placeholder seperti <code>{'{nama}'}</code>, <code>{'{nota}'}</code>, dan <code>{'{sisa}'}</code>{' '}
+                    otomatis diganti sesuai data order.
+                  </span>
+                )}
               </div>
-              <label htmlFor="settings-confirm-template" className="sr-only">
-                Template pesan konfirmasi order
-              </label>
-              <textarea
-                id="settings-confirm-template"
-                className="input textarea template-area"
-                rows={12}
-                value={form.confirmTemplate}
-                onChange={(event) => setField('confirmTemplate', event.target.value)}
-              />
-              {errors.confirmTemplate ? (
-                <span className="field-error" role="alert">
-                  {errors.confirmTemplate}
-                </span>
-              ) : (
-                <span className="field-hint">
-                  Contoh: “Halo Rizky Pratama, terima kasih telah menggunakan layanan …”
-                </span>
-              )}
-            </div>
+            ))}
+          </div>
+        </section>
 
-            <div className={`template-editor ${errors.readyTemplate ? 'has-error' : ''}`}>
-              <div className="template-editor-head">
-                <div>
-                  <h3>
-                    <span className="template-dot template-dot-ready" />
-                    Template Notifikasi Siap Ambil
-                  </h3>
-                  <p>Dikirim saat status sepatu sudah <strong>Siap Ambil</strong>.</p>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-xs"
-                  onClick={() => resetTemplate('readyTemplate', 'ready')}
-                >
-                  <RotateCcw size={14} />
-                  Template bawaan
-                </button>
-              </div>
-              <label htmlFor="settings-ready-template" className="sr-only">
-                Template notifikasi siap ambil
-              </label>
-              <textarea
-                id="settings-ready-template"
-                className="input textarea template-area"
-                rows={12}
-                value={form.readyTemplate}
-                onChange={(event) => setField('readyTemplate', event.target.value)}
-              />
-              {errors.readyTemplate ? (
-                <span className="field-error" role="alert">
-                  {errors.readyTemplate}
-                </span>
-              ) : (
-                <span className="field-hint">
-                  Placeholder seperti <code>{'{nama}'}</code>, <code>{'{nota}'}</code>, dan <code>{'{sisa}'}</code>{' '}
-                  otomatis diganti sesuai data order.
-                </span>
-              )}
+        <section className="card settings-card">
+          <div className="settings-card-head">
+            <span className="settings-icon">
+              <Clock size={20} />
+            </span>
+            <div>
+              <h2>Batas Waktu Pengerjaan (SLA)</h2>
+              <p>
+                Batas waktu dihitung sejak order masuk ke suatu status. Peringatan muncul saat sisa waktu tinggal 25%
+                dan berubah merah setelah lewat batas.
+              </p>
             </div>
+          </div>
+          <div className="sla-grid">
+            {SLA_FIELDS.map(({ key, label, desc }) => (
+              <Field
+                key={key}
+                label={`${label} (hari)`}
+                htmlFor={`settings-sla-${key}`}
+                required
+                error={errors[`sla-${key}`]}
+                hint={desc}
+              >
+                <input
+                  id={`settings-sla-${key}`}
+                  type="number"
+                  inputMode="decimal"
+                  min="0.5"
+                  max="30"
+                  step="0.5"
+                  className="input"
+                  value={form.sla[key]}
+                  onChange={(event) => setSla(key, event.target.value)}
+                />
+              </Field>
+            ))}
+          </div>
+        </section>
+
+        <section className="card settings-card">
+          <div className="settings-card-head">
+            <span className="settings-icon">
+              <QrCode size={20} />
+            </span>
+            <div>
+              <h2>QRIS & Kode Pembayaran</h2>
+              <p>
+                Tempel payload QRIS statis dari penyedia pembayaran (GoPay Merchant, DANA, OVO, atau bank). Aplikasi
+                menyisipkan nominal tagihan otomatis ke dalam QR. Bila kosong, aplikasi memakai kode pembayaran unik
+                per order.
+              </p>
+            </div>
+          </div>
+          <Field
+            label="Payload QRIS statis (opsional)"
+            htmlFor="settings-qris"
+            error={errors.qrisPayload}
+            hint={
+              qrisValid
+                ? 'QRIS statis terdeteksi dan valid. QR pembayaran order akan memakai QRIS dinamis.'
+                : 'Salin seluruh teks QRIS statis sekali jalan. Baris baru dan spasi di awal/akhir dihapus otomatis.'
+            }
+          >
+            <textarea
+              id="settings-qris"
+              className="input textarea qris-input"
+              rows={3}
+              placeholder="00020101021126..."
+              value={form.qrisPayload}
+              onChange={(event) => setField('qrisPayload', event.target.value)}
+              spellCheck={false}
+            />
+          </Field>
+        </section>
+
+        <section className="card settings-card">
+          <div className="settings-card-head">
+            <span className="settings-icon">
+              <Printer size={20} />
+            </span>
+            <div>
+              <h2>Printer Thermal</h2>
+              <p>Pilih lebar kertas printer thermal toko. Pengaturan ini dipakai saat mencetak nota dan label stok.</p>
+            </div>
+          </div>
+          <div className="field">
+            <span className="field-label-static">Lebar kertas</span>
+            <div className="segmented segmented-narrow" role="group" aria-label="Lebar kertas thermal">
+              {[
+                { value: '58', label: '58 mm' },
+                { value: '80', label: '80 mm' },
+              ].map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={`segmented-item ${form.receiptWidth === option.value ? 'active' : ''}`}
+                  onClick={() => setField('receiptWidth', option.value)}
+                  aria-pressed={form.receiptWidth === option.value}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <span className="field-hint">
+              Pilih 58 mm untuk printer struk kecil, atau 80 mm untuk printer kasir yang lebih lebar.
+            </span>
           </div>
         </section>
 
@@ -276,10 +400,10 @@ export default function SettingsPage({ settings, onSave }) {
               <Database size={20} />
             </span>
             <div>
-              <h2>Penyimpanan Data</h2>
+              <h2>Penyimpanan & Keamanan Data</h2>
               <p>
                 {databaseBackend === 'supabase'
-                  ? 'Semua perubahan otomatis dikirim ke database Supabase.'
+                  ? 'Semua perubahan otomatis dikirim ke database Supabase. Akses data dibatasi untuk akun yang sudah masuk.'
                   : 'Database Supabase belum diatur. Data sementara tersimpan di browser perangkat ini.'}
               </p>
             </div>
@@ -297,15 +421,15 @@ export default function SettingsPage({ settings, onSave }) {
                 <div className="storage-info-item">
                   <Info size={18} />
                   <div>
-                    <strong>Bisa dibuka dari perangkat lain</strong>
-                    <span>Semua perangkat memakai database yang sama selama memakai alamat aplikasi ini.</span>
+                    <strong>Wajib login</strong>
+                    <span>Orang tanpa akun tidak bisa membaca atau mengubah data, termasuk lewat kunci aplikasi.</span>
                   </div>
                 </div>
                 <div className="storage-info-item">
                   <Database size={18} />
                   <div>
-                    <strong>Akses lewat anon key</strong>
-                    <span>Aplikasi memakai anon key Supabase. Jangan sebarkan alamat aplikasi ke orang yang tidak berwenang.</span>
+                    <strong>Peran pengguna</strong>
+                    <span>Pemilik melihat semua menu. Operator hanya bisa membuka order, buat pesanan, dan ubah status.</span>
                   </div>
                 </div>
               </>
@@ -338,7 +462,7 @@ export default function SettingsPage({ settings, onSave }) {
         </section>
 
         <div className="settings-save-row">
-          <p>Setelah menekan simpan, nama toko dan template baru langsung dipakai di seluruh aplikasi.</p>
+          <p>Setelah menekan simpan, pengaturan baru langsung dipakai di seluruh aplikasi.</p>
           <button type="submit" className="btn btn-primary">
             <Save size={17} />
             Simpan Pengaturan
