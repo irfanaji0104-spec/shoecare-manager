@@ -28,9 +28,10 @@ const PAGE_TITLES = {
   settings: 'Pengaturan',
 };
 
-const OWNER_ONLY_PAGES = new Set(['dashboard', 'finance', 'stock', 'customers', 'settings']);
+const OWNER_ONLY_PAGES = new Set(['dashboard', 'finance', 'settings']);
 
 function canAccessPage(target, role) {
+  if (target === 'new-order') return role === 'operator';
   if (role === 'owner') return true;
   return !OWNER_ONLY_PAGES.has(target);
 }
@@ -204,7 +205,7 @@ export default function App() {
   const navigate = useCallback(
     (target, filter) => {
       const role = auth?.role;
-      const safeTarget = canAccessPage(target, role) ? target : 'orders';
+      const safeTarget = canAccessPage(target, role) ? target : role === 'owner' ? 'dashboard' : 'orders';
       if (safeTarget === 'orders') setOrderStatusFilter(filter || 'semua');
       setPage(safeTarget);
       setSidebarOpen(false);
@@ -214,8 +215,9 @@ export default function App() {
   );
 
   const openNewOrder = useCallback(() => {
+    if (auth?.role !== 'operator') return;
     navigate('new-order');
-  }, [navigate]);
+  }, [auth?.role, navigate]);
 
   const openEditOrder = useCallback((order) => {
     setOrderModal({ open: true, order });
@@ -228,6 +230,7 @@ export default function App() {
   /* Buat order baru dari halaman Buat Pesanan. Mengembalikan order yang tersimpan. */
   const handleCreateOrder = useCallback(
     (payload) => {
+      if (auth?.role !== 'operator') return null;
       const now = new Date();
       const receiptNo = generateReceiptNo(db?.orders ?? [], now);
       const newOrder = {
@@ -262,7 +265,7 @@ export default function App() {
       notify(`Order ${receiptNo} untuk ${payload.customerName} berhasil dibuat.`);
       return newOrder;
     },
-    [db?.orders, notify],
+    [auth?.role, db?.orders, notify],
   );
 
   /* Simpan perubahan order dari modal edit. */
@@ -371,14 +374,14 @@ export default function App() {
       case 'finance':
         return <FinancePage db={db} setDb={setDb} notify={notify} />;
       case 'stock':
-        return <StockPage db={db} setDb={setDb} notify={notify} />;
+        return <StockPage db={db} setDb={setDb} notify={notify} role={role} />;
       case 'customers':
-        return <CustomersPage db={db} onNewOrder={openNewOrder} />;
+        return <CustomersPage db={db} />;
       case 'settings':
         return <SettingsPage settings={db.settings} onSave={handleSaveSettings} />;
       case 'dashboard':
       default:
-        return <DashboardPage db={db} onNavigate={navigate} onNewOrder={openNewOrder} />;
+        return <DashboardPage db={db} onNavigate={navigate} />;
     }
   };
 
@@ -451,7 +454,7 @@ export default function App() {
               <i aria-hidden="true" />
               {databaseBackend === 'supabase' ? 'Tersimpan di Supabase' : 'Tersimpan otomatis'}
             </span>
-            {safePage !== 'new-order' && (
+            {role === 'operator' && safePage !== 'new-order' && (
               <button
                 type="button"
                 className="btn btn-primary btn-sm topbar-cta"

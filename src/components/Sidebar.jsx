@@ -20,8 +20,8 @@ export const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['owner'] },
   { id: 'orders', label: 'Order & Status', icon: ClipboardList, roles: ['owner', 'operator'] },
   { id: 'finance', label: 'Keuangan', icon: Wallet, roles: ['owner'] },
-  { id: 'stock', label: 'Stok Bahan', icon: Boxes, roles: ['owner'] },
-  { id: 'customers', label: 'Pelanggan', icon: Users, roles: ['owner'] },
+  { id: 'stock', label: 'Stok Bahan', icon: Boxes, roles: ['owner', 'operator'] },
+  { id: 'customers', label: 'Pelanggan', icon: Users, roles: ['owner', 'operator'] },
 ];
 
 export default function Sidebar({
@@ -60,15 +60,17 @@ export default function Sidebar({
           </button>
         </div>
 
-        <button
-          type="button"
-          className="btn btn-primary sidebar-cta"
-          onClick={() => handleNavigate('new-order')}
-          aria-current={page === 'new-order' ? 'page' : undefined}
-        >
-          <Plus size={16} />
-          Buat Pesanan
-        </button>
+        {role === 'operator' && (
+          <button
+            type="button"
+            className="btn btn-primary sidebar-cta"
+            onClick={() => handleNavigate('new-order')}
+            aria-current={page === 'new-order' ? 'page' : undefined}
+          >
+            <Plus size={16} />
+            Buat Pesanan
+          </button>
+        )}
 
         <nav className="sidebar-nav">
           <span className="nav-section-label">Menu</span>

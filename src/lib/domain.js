@@ -19,6 +19,7 @@ import {
   isDateInRange,
   normalizePhone,
   pad,
+  stripEmoji,
   toDateKey,
   waLink,
 } from './format';
@@ -339,7 +340,7 @@ export function getTemplateValues(order, settings) {
 export function buildOrderMessage(order, settings, type = 'confirm') {
   const templates = { ...DEFAULT_WA_TEMPLATES, ...(settings?.waTemplates || {}) };
   const template = templates[type] || templates.confirm;
-  return fillTemplate(template, getTemplateValues(order, settings));
+  return stripEmoji(fillTemplate(template, getTemplateValues(order, settings)));
 }
 
 export function buildOrderWaLink(order, settings, type = 'confirm') {

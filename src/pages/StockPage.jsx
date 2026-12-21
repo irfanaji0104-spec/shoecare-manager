@@ -391,8 +391,10 @@ function HistoryModal({ item, history, onClose }) {
 
 /* ------------------------------ Halaman utama ----------------------------- */
 
-export default function StockPage({ db, setDb, notify }) {
+export default function StockPage({ db, setDb, notify, role = 'owner' }) {
   const { stockItems, stockHistory, settings } = db;
+  /* Operator hanya boleh mencatat barang masuk/keluar dan melihat riwayat. */
+  const canManageItems = role === 'owner';
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('semua');
   const [statusFilter, setStatusFilter] = useState('semua');
@@ -450,6 +452,7 @@ export default function StockPage({ db, setDb, notify }) {
   };
 
   const handleSaveItem = (data) => {
+    if (!canManageItems) return;
     const now = new Date();
     if (itemModal.mode === 'edit') {
       setDb((previous) => ({
@@ -519,7 +522,7 @@ export default function StockPage({ db, setDb, notify }) {
   };
 
   const handleDeleteConfirm = () => {
-    if (!deleteTarget) return;
+    if (!canManageItems || !deleteTarget) return;
     const target = deleteTarget;
     setDb((previous) => ({
       ...previous,
@@ -536,10 +539,12 @@ export default function StockPage({ db, setDb, notify }) {
         title="Stok Bahan"
         subtitle="Pantau bahan habis pakai dan catat pemakaian harian."
         actions={
-          <button type="button" className="btn btn-primary" onClick={() => setItemModal({ mode: 'create', item: null })}>
-            <Plus size={16} />
-            Tambah Bahan
-          </button>
+          canManageItems ? (
+            <button type="button" className="btn btn-primary" onClick={() => setItemModal({ mode: 'create', item: null })}>
+              <Plus size={16} />
+              Tambah Bahan
+            </button>
+          ) : null
         }
       />
 
@@ -606,10 +611,12 @@ export default function StockPage({ db, setDb, notify }) {
             title="Belum ada bahan"
             text="Tambahkan bahan habis pakai agar stok dan peringatan restock bisa dipantau."
             action={
-              <button type="button" className="btn btn-primary" onClick={() => setItemModal({ mode: 'create', item: null })}>
-                <Plus size={17} />
-                Tambah Bahan
-              </button>
+              canManageItems ? (
+                <button type="button" className="btn btn-primary" onClick={() => setItemModal({ mode: 'create', item: null })}>
+                  <Plus size={17} />
+                  Tambah Bahan
+                </button>
+              ) : null
             }
           />
         ) : filteredItems.length === 0 ? (
@@ -708,33 +715,37 @@ export default function StockPage({ db, setDb, notify }) {
                           >
                             <History size={16} />
                           </button>
-                          <button
-                            type="button"
-                            className="icon-btn icon-btn-soft"
-                            onClick={() => setLabelItem(item)}
-                            title="Cetak label stok ke printer thermal"
-                            aria-label={`Cetak label ${item.name}`}
-                          >
-                            <Printer size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-btn icon-btn-soft"
-                            onClick={() => setItemModal({ mode: 'edit', item })}
-                            title="Edit bahan"
-                            aria-label={`Edit bahan ${item.name}`}
-                          >
-                            <Pencil size={16} />
-                          </button>
-                          <button
-                            type="button"
-                            className="icon-btn icon-btn-soft icon-btn-danger"
-                            onClick={() => setDeleteTarget(item)}
-                            title="Hapus bahan"
-                            aria-label={`Hapus bahan ${item.name}`}
-                          >
-                            <Trash2 size={16} />
-                          </button>
+                          {canManageItems && (
+                            <>
+                              <button
+                                type="button"
+                                className="icon-btn icon-btn-soft"
+                                onClick={() => setLabelItem(item)}
+                                title="Cetak label stok ke printer thermal"
+                                aria-label={`Cetak label ${item.name}`}
+                              >
+                                <Printer size={16} />
+                              </button>
+                              <button
+                                type="button"
+                                className="icon-btn icon-btn-soft"
+                                onClick={() => setItemModal({ mode: 'edit', item })}
+                                title="Edit bahan"
+                                aria-label={`Edit bahan ${item.name}`}
+                              >
+                                <Pencil size={16} />
+                              </button>
+                              <button
+                                type="button"
+                                className="icon-btn icon-btn-soft icon-btn-danger"
+                                onClick={() => setDeleteTarget(item)}
+                                title="Hapus bahan"
+                                aria-label={`Hapus bahan ${item.name}`}
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -803,7 +814,7 @@ export default function StockPage({ db, setDb, notify }) {
         )}
       </section>
 
-      {itemModal && (
+      {canManageItems && itemModal && (
         <ItemFormModal
           modal={itemModal}
           items={stockItems}
@@ -825,7 +836,7 @@ export default function StockPage({ db, setDb, notify }) {
           onClose={() => setHistoryItem(null)}
         />
       )}
-      {labelItem && (
+      {canManageItems && labelItem && (
         <StockLabelModal
           item={labelItem}
           settings={settings}
@@ -833,7 +844,7 @@ export default function StockPage({ db, setDb, notify }) {
         />
       )}
       <ConfirmDialog
-        open={Boolean(deleteTarget)}
+        open={canManageItems && Boolean(deleteTarget)}
         title="Hapus bahan ini?"
         message={
           deleteTarget

@@ -3,11 +3,11 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  ClipboardList,
   Eye,
   Footprints,
   Inbox,
   PackageCheck,
-  Plus,
   Sparkles,
   Wallet,
   Wind,
@@ -46,7 +46,7 @@ const PIPELINE_ICONS = {
   selesai: CheckCircle2,
 };
 
-export default function DashboardPage({ db, onNavigate, onNewOrder }) {
+export default function DashboardPage({ db, onNavigate }) {
   const { orders, manualIncomes, expenses, stockItems, settings } = db;
   const [receiptOrder, setReceiptOrder] = useState(null);
 
@@ -100,9 +100,9 @@ export default function DashboardPage({ db, onNavigate, onNewOrder }) {
               <Wallet size={16} />
               Lihat Keuangan
             </button>
-            <button type="button" className="btn btn-primary" onClick={onNewOrder}>
-              <Plus size={16} />
-              Buat Pesanan
+            <button type="button" className="btn btn-primary" onClick={() => onNavigate('orders', 'semua')}>
+              <ClipboardList size={16} />
+              Lihat Order
             </button>
           </>
         }
@@ -277,13 +277,7 @@ export default function DashboardPage({ db, onNavigate, onNewOrder }) {
           <EmptyState
             icon={Footprints}
             title="Belum ada order"
-            text="Mulai catat order pertama agar ringkasan toko terlihat di sini."
-                          action={
-              <button type="button" className="btn btn-primary" onClick={onNewOrder}>
-                <Plus size={16} />
-                Buat Pesanan
-              </button>
-            }
+            text="Order yang dibuat operator akan tampil di sini."
           />
         ) : (
           <div className="table-wrap">

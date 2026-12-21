@@ -106,6 +106,14 @@ drop policy if exists manual_incomes_owner on public.manual_incomes;
 drop policy if exists expenses_owner on public.expenses;
 drop policy if exists stock_items_owner on public.stock_items;
 drop policy if exists stock_history_owner on public.stock_history;
+drop policy if exists stock_items_select on public.stock_items;
+drop policy if exists stock_items_insert on public.stock_items;
+drop policy if exists stock_items_update on public.stock_items;
+drop policy if exists stock_items_delete on public.stock_items;
+drop policy if exists stock_history_select on public.stock_history;
+drop policy if exists stock_history_insert on public.stock_history;
+drop policy if exists stock_history_update on public.stock_history;
+drop policy if exists stock_history_delete on public.stock_history;
 
 -- Profil: pengguna hanya bisa membaca profilnya sendiri; pemilik bisa membaca semua.
 create policy profiles_select on public.profiles
@@ -146,7 +154,7 @@ create policy orders_delete on public.orders
   for delete to authenticated
   using (public.shoecare_is_owner());
 
--- Keuangan dan stok: hanya pemilik.
+-- Keuangan: hanya pemilik.
 create policy manual_incomes_owner on public.manual_incomes
   for all to authenticated
   using (public.shoecare_is_owner())
@@ -157,15 +165,41 @@ create policy expenses_owner on public.expenses
   using (public.shoecare_is_owner())
   with check (public.shoecare_is_owner());
 
-create policy stock_items_owner on public.stock_items
-  for all to authenticated
+-- Stok bahan: operator boleh membaca dan mencatat barang masuk/keluar.
+-- Tambah bahan, edit identitas bahan, dan hapus bahan tetap hanya pemilik.
+create policy stock_items_select on public.stock_items
+  for select to authenticated
+  using (true);
+
+create policy stock_items_insert on public.stock_items
+  for insert to authenticated
+  with check (public.shoecare_is_owner());
+
+create policy stock_items_update on public.stock_items
+  for update to authenticated
+  using (true)
+  with check (true);
+
+create policy stock_items_delete on public.stock_items
+  for delete to authenticated
+  using (public.shoecare_is_owner());
+
+create policy stock_history_select on public.stock_history
+  for select to authenticated
+  using (true);
+
+create policy stock_history_insert on public.stock_history
+  for insert to authenticated
+  with check (true);
+
+create policy stock_history_update on public.stock_history
+  for update to authenticated
   using (public.shoecare_is_owner())
   with check (public.shoecare_is_owner());
 
-create policy stock_history_owner on public.stock_history
-  for all to authenticated
-  using (public.shoecare_is_owner())
-  with check (public.shoecare_is_owner());
+create policy stock_history_delete on public.stock_history
+  for delete to authenticated
+  using (public.shoecare_is_owner());
 
 -- ---------------------------------------------------------------------------
 -- 4. Hak akses: anon tidak lagi diberi akses tabel

@@ -79,53 +79,55 @@ export const STOCK_UNITS = [
   'kotak',
 ];
 
+// Catatan: template tidak memakai emoji karena link wa.me mengubah emoji
+// menjadi tanda tanya (U+FFFD) saat pesan dikirim lewat URL.
 export const DEFAULT_WA_TEMPLATES = {
-  confirm: `Halo {nama} 👋
+  confirm: `Halo {nama},
 
 Terima kasih telah menggunakan layanan *{toko}*. Berikut konfirmasi order Anda:
 
-🧾 No. Nota: *{nota}*
-👟 Sepatu: {sepatu}
-✨ Layanan: {layanan}
-💰 Total biaya: {total}
-💳 Status bayar: {status_bayar}
-📌 Sisa bayar: {sisa}
-📅 Estimasi selesai: {estimasi}
+- No. Nota: *{nota}*
+- Sepatu: {sepatu}
+- Layanan: {layanan}
+- Total biaya: {total}
+- Status bayar: {status_bayar}
+- Sisa bayar: {sisa}
+- Estimasi selesai: {estimasi}
 
-Kami akan mengabari begitu sepatu siap diambil. Terima kasih! 🙏`,
-  proses: `Halo {nama} 👋
+Kami akan mengabari begitu sepatu siap diambil. Terima kasih!`,
+  proses: `Halo {nama},
 
 Sepatu *{sepatu}* dengan nomor nota *{nota}* sedang *DALAM PROSES PENGERJAAN* di {toko}.
 
-✨ Layanan: {layanan}
-📅 Estimasi selesai: {estimasi}
-📌 Sisa bayar: {sisa}
+- Layanan: {layanan}
+- Estimasi selesai: {estimasi}
+- Sisa bayar: {sisa}
 
-Kami akan mengabari lagi setelah sepatu selesai dan siap diambil. Terima kasih! 🙏`,
-  kering: `Halo {nama} 👋
+Kami akan mengabari lagi setelah sepatu selesai dan siap diambil. Terima kasih!`,
+  kering: `Halo {nama},
 
 Sepatu *{sepatu}* dengan nomor nota *{nota}* sedang *DALAM TAHAP PENGERINGAN* di {toko}.
 
-📅 Estimasi selesai: {estimasi}
+- Estimasi selesai: {estimasi}
 
-Kami akan mengabari lagi begitu sepatu siap diambil. Terima kasih! 🙏`,
-  ready: `Halo {nama} 👋
+Kami akan mengabari lagi begitu sepatu siap diambil. Terima kasih!`,
+  ready: `Halo {nama},
 
-Kabar baik! Sepatu *{sepatu}* dengan nomor nota *{nota}* sudah *SIAP DIAMBIL* di {toko}. 🎉
+Kabar baik! Sepatu *{sepatu}* dengan nomor nota *{nota}* sudah *SIAP DIAMBIL* di {toko}.
 
-💰 Total biaya: {total}
-💳 Status bayar: {status_bayar}
-📌 Sisa bayar: {sisa}
+- Total biaya: {total}
+- Status bayar: {status_bayar}
+- Sisa bayar: {sisa}
 
-📍 Alamat: {alamat}
-🕘 Jam operasional: {jam}
+- Alamat: {alamat}
+- Jam operasional: {jam}
 
-Silakan datang membawa nota ini. Terima kasih telah mempercayakan sepatu Anda kepada kami! 🙏`,
-  selesai: `Halo {nama} 👋
+Silakan datang membawa nota ini. Terima kasih telah mempercayakan sepatu Anda kepada kami!`,
+  selesai: `Halo {nama},
 
 Terima kasih! Order *{nota}* untuk sepatu *{sepatu}* sudah *SELESAI* dan diambil di {toko}.
 
-Kami tunggu kedatangan Anda lagi untuk perawatan sepatu berikutnya. 🙏`,
+Kami tunggu kedatangan Anda lagi untuk perawatan sepatu berikutnya. Terima kasih!`,
 };
 
 /** Batas waktu pengerjaan per status (hari). Tidak dipakai untuk status selesai. */

@@ -531,10 +531,12 @@ export default function OrdersPage({
               <Download size={16} />
               Export CSV
             </button>
-            <button type="button" className="btn btn-primary" onClick={onNewOrder}>
-              <Plus size={16} />
-              Buat Pesanan
-            </button>
+            {role === 'operator' && (
+              <button type="button" className="btn btn-primary" onClick={onNewOrder}>
+                <Plus size={16} />
+                Buat Pesanan
+              </button>
+            )}
           </>
         }
       />
@@ -624,15 +626,19 @@ export default function OrdersPage({
             title={orders.length === 0 ? 'Belum ada order' : 'Order tidak ditemukan'}
             text={
               orders.length === 0
-                ? 'Mulai dengan membuat order pertama untuk pelanggan Anda.'
+                ? role === 'operator'
+                  ? 'Mulai dengan membuat order pertama untuk pelanggan Anda.'
+                  : 'Order yang dibuat operator akan tampil di sini.'
                 : 'Coba ubah kata kunci atau reset filter untuk melihat semua order.'
             }
             action={
               orders.length === 0 ? (
-                <button type="button" className="btn btn-primary" onClick={onNewOrder}>
-                  <Plus size={16} />
-                  Buat Pesanan
-                </button>
+                role === 'operator' && (
+                  <button type="button" className="btn btn-primary" onClick={onNewOrder}>
+                    <Plus size={16} />
+                    Buat Pesanan
+                  </button>
+                )
               ) : (
                 hasActiveFilters && (
                   <button type="button" className="btn btn-outline" onClick={resetFilters}>

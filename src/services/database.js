@@ -9,8 +9,9 @@ import { isSupabaseConfigured, supabase } from './supabaseClient';
  * Supabase (Postgres) dan hanya bisa diakses setelah login.
  * Bila belum diisi, aplikasi memakai localStorage browser sebagai mode lokal.
  *
- * Peran "operator" hanya memuat dan menyimpan order. Tabel keuangan, stok,
- * dan pengaturan hanya tersedia untuk peran "owner", baik di aplikasi maupun
+ * Peran "operator" memuat dan menyimpan order serta stok bahan (ubah jumlah
+ * stok dan riwayat). Tabel keuangan, pemasukan manual, pengeluaran, dan
+ * pengaturan hanya tersedia untuk peran "owner", baik di aplikasi maupun
  * lewat RLS di database.
  */
 
@@ -29,8 +30,12 @@ function isOwner() {
   return activeRole === 'owner';
 }
 
+const OPERATOR_COLLECTIONS = new Set(['orders', 'stockItems', 'stockHistory']);
+
 function getAllowedCollections() {
-  return isOwner() ? COLLECTIONS : COLLECTIONS.filter((collection) => collection.key === 'orders');
+  return isOwner()
+    ? COLLECTIONS
+    : COLLECTIONS.filter((collection) => OPERATOR_COLLECTIONS.has(collection.key));
 }
 
 export function normalizeDatabase(input) {

@@ -5,7 +5,6 @@ import {
   History,
   MessageCircle,
   Phone,
-  Plus,
   Users,
 } from 'lucide-react';
 import {
@@ -56,7 +55,7 @@ function avatarColor(id) {
   return AVATAR_COLORS[hash % AVATAR_COLORS.length];
 }
 
-export default function CustomersPage({ db, onNewOrder }) {
+export default function CustomersPage({ db }) {
   const { orders, settings } = db;
   const [search, setSearch] = useState('');
   const [selectedId, setSelectedId] = useState(null);
@@ -100,12 +99,6 @@ export default function CustomersPage({ db, onNewOrder }) {
       <PageHeader
         title="Pelanggan"
         subtitle="Data pelanggan dari setiap order, unik per nomor WhatsApp."
-        actions={
-          <button type="button" className="btn btn-primary" onClick={onNewOrder}>
-            <Plus size={16} />
-            Buat Pesanan
-          </button>
-        }
       />
 
       <section className="mini-stat-grid" aria-label="Ringkasan pelanggan">
@@ -149,13 +142,7 @@ export default function CustomersPage({ db, onNewOrder }) {
           <EmptyState
             icon={Users}
             title="Belum ada pelanggan"
-            text="Pelanggan otomatis tersimpan di sini setiap kali Anda membuat order baru."
-            action={
-              <button type="button" className="btn btn-primary" onClick={onNewOrder}>
-                <Plus size={16} />
-                Buat Pesanan
-              </button>
-            }
+            text="Pelanggan otomatis tersimpan di sini setiap kali operator membuat order baru."
           />
         ) : filteredCustomers.length === 0 ? (
           <EmptyState

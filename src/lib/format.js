@@ -135,8 +135,22 @@ export function isValidWhatsApp(value) {
   return /^628[0-9]{6,11}$/.test(normalized);
 }
 
+/**
+ * Buang emoji dari pesan. Link wa.me mengubah emoji (karakter UTF-8 4-byte)
+ * menjadi tanda tanya (U+FFFD), jadi emoji tidak boleh ikut di URL.
+ */
+export function stripEmoji(message = '') {
+  return String(message)
+    .replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/^[ \t]+/gm, '')
+    .replace(/[ \t]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export function waLink(phone, message = '') {
-  return `https://wa.me/${normalizePhone(phone)}?text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${normalizePhone(phone)}?text=${encodeURIComponent(stripEmoji(message))}`;
 }
 
 export function formatShoe(order) {
